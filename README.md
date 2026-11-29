@@ -16,6 +16,20 @@ The saved event localization experiment covers four queries at two timestamps fr
 
 Root analysis scripts run from the repository root. Set `PYTHONPATH=hloc` when an operation imports HLoc, as shown below.
 
+## Dataset download
+
+Dataset archives and extracted data are intentionally excluded from this Git repository; the root `.gitignore` ignores `data/`. Download only the EDS **Archive file** format from the [official EDS dataset page](https://rpg.ifi.uzh.ch/eds.html), not the much larger Pocolog or Rosbag formats. Extract the selected archive under the repository's `data/` directory.
+
+Use these exact sequence subjects:
+
+| Use | EDS subject / archive | Purpose |
+|---|---|---|
+| Required to reproduce this repository's saved baseline | `01_peanuts_light` (`01_peanuts_light.tgz`) | The current maps, queries, evaluations, and visualization scripts use this subject. Extract it as `data/01_peanuts_light/`. |
+| Recommended additional scene | `02_rocket_earth_light` (`02_rocket_earth_light.tgz`) | A distinct scene for extending the evaluation beyond Peanuts. |
+| Optional Peanuts contrast | `00_peanuts_dark` (`00_peanuts_dark.tgz`) **or** `08_peanuts_running` (`08_peanuts_running.tgz`) | Choose dark lighting or motion, respectively; neither is needed for the saved baseline. |
+
+Most analysis scripts currently hard-code `data/01_peanuts_light`. The other subjects are download recommendations only; adapt the data paths and validate each subject's calibration and ground truth before running the localization pipeline on them. Do not commit extracted datasets, archives, maps, or generated experiment outputs.
+
 ## Getting Started
 
 Install Conda or Miniconda, then create and activate the project environment:
