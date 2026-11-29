@@ -1,0 +1,25 @@
+diff --git a/src/colmap/sfm/incremental_mapper.cc b/src/colmap/sfm/incremental_mapper.cc
+index d4e53fbf..c73f6eb3 100644
+--- a/src/colmap/sfm/incremental_mapper.cc
++++ b/src/colmap/sfm/incremental_mapper.cc
+@@ -10,6 +10,7 @@
+ #include "colmap/scene/reconstruction_pruning.h"
+ #include "colmap/sfm/incremental_mapper_impl.h"
+ #include "colmap/util/hash_containers.h"
++#include "colmap/util/logging.h"
+ 
+ #include <array>
+ 
+@@ -188,6 +189,12 @@ void IncrementalMapper::RegisterInitialImagePair(
+   // Apply two-view geometry
+   //////////////////////////////////////////////////////////////////////////////
+ 
++  LOG(INFO) << "DEBUG INITIAL RELATIVE POSE";
++  LOG(INFO) << "Rotation matrix:\n"
++            << cam2_from_cam1.rotation().toRotationMatrix();
++  LOG(INFO) << "Translation:\n"
++            << cam2_from_cam1.translation().transpose();
++
+   image1.FramePtr()->SetCamFromWorld(image1.CameraId(), Rigid3d());
+   image2.FramePtr()->SetCamFromWorld(image2.CameraId(), cam2_from_cam1);
+ 

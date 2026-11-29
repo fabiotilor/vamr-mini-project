@@ -1,0 +1,6 @@
+[submodule "colmap"]
+	path = colmap
+	url = https://github.com/colmap/colmap.git
+[submodule "hloc"]
+	path = hloc
+	url = https://github.com/cvg/Hierarchical-Localization.git

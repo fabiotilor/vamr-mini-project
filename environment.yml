@@ -1,0 +1,41 @@
+name: vamr-project
+channels:
+  - pytorch
+  - nvidia
+  - conda-forge
+  - nodefaults
+  # Flexible priority lets conda-forge supply CPU PyCOLMAP while the
+  # pytorch/nvidia channels supply the CUDA-enabled PyTorch runtime.
+  # Keep OpenCV on pip below: conda-forge's available builds do not reproduce
+  # the working 5.1.0.95 Python wheel and mixed OpenCV packages conflict.
+dependencies:
+  - python=3.12
+  - pip
+  - numpy=2
+  - scipy
+  - pandas
+  - matplotlib
+  - h5py
+  - pillow
+  - tqdm
+  - gdown
+  # Pin the CPU Ceres build too: conda-forge currently offers GPU and CPU
+  # Ceres builds under the same version, and PyCOLMAP's dependency is broad.
+  - conda-forge::ceres-solver=2.2.*=*cpu*
+  # COLMAP's broad dependency can otherwise select conda-forge's CUDA 13.4+
+  # ONNX Runtime build; use its CPU variant to keep PyCOLMAP fully CPU-only.
+  - conda-forge::onnxruntime-cpp=1.32.*=*cpu*
+  - conda-forge::pycolmap=4.2.1=cpu_gpl*
+  - pip:
+      # The Conda channels do not publish the requested 12.8 runtime with
+      # PyTorch 2.7; use the official CUDA 12.8 wheels. These bundle runtime
+      # libraries and do not require a host CUDA toolkit.
+      - --extra-index-url https://download.pytorch.org/whl/cu128
+      - torch==2.7.1+cu128
+      - torchvision==0.22.1+cu128
+      - kornia==0.8.2
+      - opencv-python==5.1.0.95
+      - rerun-sdk==0.44.0
+      # Import HLoc directly from the checked-out ./hloc tree (PYTHONPATH=hloc).
+      # HLoc is not installed separately; pin its upstream LightGlue dependency.
+      - lightglue @ git+https://github.com/cvg/LightGlue.git@5a650c444718caffc2669dc0094cde908f42dd73

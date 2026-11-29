@@ -1,0 +1,25 @@
+# Local datasets and derived research outputs
+/data/
+
+# Machine-specific Python environments and caches
+/hloc-env/
+/rerun-env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Nested project build and generated outputs
+/colmap/build/
+/colmap/install/
+/hloc/outputs/
+/hloc/outputs_*/
+/hloc/hloc.egg-info/
+/.idea/
+*.rrd
+
+# Logs and temporary files
+*.log
+*.tmp
+.DS_Store
