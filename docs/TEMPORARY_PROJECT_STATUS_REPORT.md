@@ -2,7 +2,7 @@
 
 **Working report — 14 December 2026**
 **Project:** Event-Camera Relocalization in an RGB-Derived Sparse Map
-**Status:** WP1/WP2 run4 evaluation available; WP3 EI-Nexus integration remains experimental and unvalidated.
+**Status:** WP1/WP2 run4 evaluation available; WP3 EI-Nexus is implemented on the run4 protocol but not yet run on the run4 data.
 
 > This is a temporary technical status report for the integration branch. It is not the final paper and does not replace the repository's main `README.md`. Metrics below describe the current saved run4 evidence and should be rechecked against the raw aggregate files before final submission.
 
@@ -16,7 +16,7 @@ The project investigates whether an event camera can localize against a sparse 3
 4. Lift 2D image correspondences to 3D map points.
 5. Estimate the event-camera pose and compare it with ground truth where the ground-truth convention and coverage permit.
 
-The current validated work is primarily WP1 mapping and WP2 localization. WP3 explores EI-Nexus as an alternative event-image matching route, but is not yet ready for dataset-wide evaluation.
+The current validated work is primarily WP1 mapping and WP2 localization. WP3 explores EI-Nexus as an alternative event-image matching route; its notebook implementation is complete but has not yet produced run4 results.
 
 ## 2. Current implementation
 
@@ -46,9 +46,15 @@ The run4 primary evaluation uses 22 query frames per sequence and centred 10 ms 
 
 ### 2.3 WP3 EI-Nexus experiment
 
-The notebook contains an EI-Nexus experimental scaffold using an event-image representation and SuperPoint/LightGlue matching. It is not yet a validated end-to-end implementation.
+The notebook's WP3 section matches an EI-Nexus event voxel grid (16 bins) directly against grayscale map frames, using the pretrained `MVSEC_EI_SP_LG_ft_Stage2` SuperPoint/LightGlue checkpoint at EI-Nexus commit `292d8fd`. It reuses the run4 protocol unchanged: the same sequences, hybrid maps, query frames (22 primary, 12 supplementary for 04/05/12), `cam1` model, 12 px RANSAC, reference-only Sim(3) with its quality gate, `rgb_cam0 → event_cam1` GT assumption and 0.10 m / 5° threshold. It records the same per-query PnP diagnostics (inliers, occupied 4×4 cells, inlier bounding-box fraction). Results are written per sequence under `wp3_einexus_v1/<query set>/<sequence>/<variant>/` and never into run4.
 
-The current scaffold has unresolved interfaces and missing setup, including event-window access, map/model loading, retrieval variables, camera parameter naming, and the 2D-to-3D/PnP data path. It currently assumes a trailing 20 ms event window `[t - 20 ms, t]`, which differs from the centred 10 ms WP2 protocol. That difference must remain explicit unless the experiment is deliberately redesigned.
+Deliberate differences from WP2, to be disclosed:
+
+- **Event window.** Two variants run: `c10ms`, the centred `[t − 5 ms, t + 5 ms)` window identical to WP2, and `t20ms`, the trailing `[t − 20 ms, t)` window of the EI-Nexus convention.
+- **Map-frame candidates.** WP2 matches all registered map frames and keeps HLoc's best covisibility cluster. Because EI-Nexus costs one forward pass per pair, WP3 matches against the NetVLAD top-10 frames (NetVLAD on a count image of the same window) and pools their 2D–3D matches into one PnP.
+- **Lifting to 3D.** EI-Nexus detects its own map-frame keypoints. Each is lifted to the 3D point of the nearest SfM keypoint within 3 px.
+
+Validation so far: a test on `01_peanuts_light` with a locally built map in run4 layout localized all test queries within 1.6 cm / 2.5° for both variants. This was a code check, not a run4 result. The run4 maps for the pilot (`00_peanuts_dark`) and the full dataset still have to be run, either on the workstation or on Colab from the export made by `scripts/analysis/export_run4_wp3_inputs.py`.
 
 ## 3. Run4 evaluation scope and headline results
 
@@ -284,25 +290,20 @@ correspondence counts, inlier statistics, and per-query pose errors.
 1. **Mapping efficiency is not map equivalence.** Pair-count reductions do not guarantee comparable registered-image coverage, point-cloud density, or localization robustness. Sequence 04 demonstrates this clearly.
 2. **Ground-truth coverage is uneven.** The primary aggregate includes only 11 fully evaluable sequences. Sequences 04, 05, and 12 have partial support; 10 and 15 do not currently support reliable absolute accuracy.
 3. **Camera-frame provenance remains an assumption.** The cam0-to-cam1 conversion convention must be disclosed.
-4. **WP3 is not validated.** The notebook scaffold still has unresolved interfaces and has not been run as a full-dataset EI-Nexus experiment.
-5. **Representation protocols differ.** WP2 uses centred 10 ms windows. The current WP3 scaffold uses a trailing 20 ms window. Results must not be compared as though the input protocol were identical.
+4. **WP3 has no run4 results yet.** The implementation is complete and was tested end to end on a locally built map, but has not yet been run on the run4 maps.
+5. **Representation protocols differ.** WP2 uses centred 10 ms windows. WP3 reports a centred 10 ms variant (same window as WP2) and a trailing 20 ms variant (EI-Nexus convention). It also matches only NetVLAD top-10 candidates and pools them into one PnP. These differences must be stated alongside any comparison.
 6. **The report is provisional.** Recompute headline numbers from the canonical JSON/CSV outputs before final submission and record the exact script version and run metadata.
 
 ## 8. Remaining work
 
-### Priority 1 — Finish the WP3 implementation
+### Priority 1 — Run WP3 on run4
 
-- Resolve the notebook's undefined variables and inconsistent function interfaces.
-- Load the canonical run4 COLMAP maps and registered-image metadata read-only.
-- Implement the EI-Nexus event-window reader directly against the sequence HDF5 files.
-- Verify the EI-Nexus model configuration, checkpoint, dependencies, and input tensor conventions.
-- Implement map-image retrieval and candidate selection.
-- Implement EI-Nexus event-to-map-image matching.
-- Lift matched map-image keypoints to COLMAP 3D points.
-- Run robust absolute pose estimation and save per-query diagnostics.
-- Pilot on `00_peanuts_dark` before enabling all 16 sequences.
-- Add resumable full-dataset execution and aggregate reporting.
-- Preserve GT availability categories and the provisional camera-frame assumption in every report.
+Implemented in the notebook: the run4 map and metadata are loaded read-only, events are read from HDF5, retrieval, EI-Nexus matching, 3D lifting, PnP, the run4-equivalent evaluation, per-query diagnostics, resumable execution and aggregate tables are in place, and GT categories and the camera-frame assumption are carried through. Still to do:
+
+- On the workstation: run `scripts/analysis/export_run4_wp3_inputs.py` and share `run4_wp3_inputs.tar.gz` (needed only for running on the Mac or Colab).
+- Run the pilot on `00_peanuts_dark` (`RUN_WP3_EXPERIMENT = True`) and inspect the test match and per-query table.
+- Run all 16 sequences (`RUN_WP3_FULL = True`, CUDA recommended; roughly 1–3 s per query–candidate pair).
+- Decide whether the NetVLAD top-10 candidate set is kept, or whether a run with all registered frames is needed for a like-for-like comparison with WP2.
 
 ### Priority 2 — Strengthen WP4 failure analysis
 
@@ -342,7 +343,7 @@ The canonical run4 outputs are local experiment data and are not expected to be 
 |---|---|
 | WP1 — RGB mapping | Hybrid mapping evaluated; pair reduction established for 00–04; map-coverage caveat on 04 remains important |
 | WP2 — Event representations and localization | Run4 primary and supplementary evaluations available, subject to GT scope and camera-frame caveat |
-| WP3 — EI-Nexus experiment | Notebook scaffold only; not yet validated, not yet evaluated across the dataset |
+| WP3 — EI-Nexus experiment | Implemented on the run4 protocol and tested on a local map; pilot and full run4 evaluation pending |
 | WP4 — Failure analysis | Useful diagnostics and special-case analysis available; deeper map-coverage and per-query attribution remain |
 
-**Bottom line:** The current results support a strong reduction in map-pair processing and high threshold-based localization success on the 11 fully evaluable primary sequences, especially for RGB and E2VID. However, catastrophic per-query pose-error outliers mean these success rates must not be interpreted as uniformly accurate localization. The `04_floor_loop` registration deficit is also a material map-coverage limitation. WP3 remains future work until its interfaces are completed, piloted, and evaluated with clearly documented event-window and ground-truth conventions.
+**Bottom line:** The current results support a strong reduction in map-pair processing and high threshold-based localization success on the 11 fully evaluable primary sequences, especially for RGB and E2VID. However, catastrophic per-query pose-error outliers mean these success rates must not be interpreted as uniformly accurate localization. The `04_floor_loop` registration deficit is also a material map-coverage limitation. WP3 is implemented with explicit event-window and ground-truth conventions; its run4 pilot and full evaluation are still pending.
