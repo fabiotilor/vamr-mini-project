@@ -1,0 +1,73 @@
+\begin{thebibliography}{13}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Arandjelovi{\'c} et~al.(2016)Arandjelovi{\'c}, Gronat, Torii, Pajdla, and Sivic]{netvlad}
+Relja Arandjelovi{\'c}, Petr Gronat, Akihiko Torii, Tomas Pajdla, and Josef Sivic.
+\newblock {NetVLAD}: {CNN} architecture for weakly supervised place recognition.
+\newblock In \emph{Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)}, 2016.
+
+\bibitem[Bryner et~al.(2019)Bryner, Gallego, Rebecq, and Scaramuzza]{bryner2019}
+Samuel Bryner, Guillermo Gallego, Henri Rebecq, and Davide Scaramuzza.
+\newblock Event-based, direct camera tracking from a photometric {3D} map using nonlinear optimization.
+\newblock In \emph{IEEE International Conference on Robotics and Automation (ICRA)}, 2019.
+
+\bibitem[DeTone et~al.(2018)DeTone, Malisiewicz, and Rabinovich]{superpoint}
+Daniel DeTone, Tomasz Malisiewicz, and Andrew Rabinovich.
+\newblock {SuperPoint}: Self-supervised interest point detection and description.
+\newblock In \emph{IEEE/CVF Conference on Computer Vision and Pattern Recognition Workshops (CVPRW)}, 2018.
+
+\bibitem[Hidalgo-Carri{\'o} et~al.(2022)Hidalgo-Carri{\'o}, Gallego, and Scaramuzza]{eds}
+Javier Hidalgo-Carri{\'o}, Guillermo Gallego, and Davide Scaramuzza.
+\newblock Event-aided direct sparse odometry.
+\newblock In \emph{Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)}, 2022.
+
+\bibitem[Kim et~al.(2025)]{kim2025privacy}
+Junho Kim et~al.
+\newblock Privacy-preserving visual localization with event cameras.
+\newblock \emph{IEEE Transactions on Image Processing}, 2025.
+
+\bibitem[Lagorce et~al.(2017)Lagorce, Orchard, Galluppi, Shi, and Benosman]{hots}
+Xavier Lagorce, Garrick Orchard, Francesco Galluppi, Bertram~E. Shi, and Ryad~B. Benosman.
+\newblock {HOTS}: A hierarchy of event-based time-surfaces for pattern recognition.
+\newblock \emph{IEEE Transactions on Pattern Analysis and Machine Intelligence}, 2017.
+
+\bibitem[Lindenberger et~al.(2023)Lindenberger, Sarlin, and Pollefeys]{lightglue}
+Philipp Lindenberger, Paul-Edouard Sarlin, and Marc Pollefeys.
+\newblock {LightGlue}: Local feature matching at light speed.
+\newblock In \emph{IEEE/CVF International Conference on Computer Vision (ICCV)}, 2023.
+
+\bibitem[Rebecq et~al.(2019)Rebecq, Ranftl, Koltun, and Scaramuzza]{e2vid}
+Henri Rebecq, Ren{\'e} Ranftl, Vladlen Koltun, and Davide Scaramuzza.
+\newblock High speed and high dynamic range video with an event camera.
+\newblock \emph{IEEE Transactions on Pattern Analysis and Machine Intelligence}, 2019.
+
+\bibitem[Sarlin et~al.(2019)Sarlin, Cadena, Siegwart, and Dymczyk]{hloc}
+Paul-Edouard Sarlin, Cesar Cadena, Roland Siegwart, and Marcin Dymczyk.
+\newblock From coarse to fine: Robust hierarchical localization at large scale.
+\newblock In \emph{Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)}, 2019.
+
+\bibitem[Sch{\"o}nberger and Frahm(2016)]{colmap}
+Johannes~L. Sch{\"o}nberger and Jan-Michael Frahm.
+\newblock Structure-from-motion revisited.
+\newblock In \emph{Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)}, 2016.
+
+\bibitem[Umeyama(1991)]{umeyama}
+Shinji Umeyama.
+\newblock Least-squares estimation of transformation parameters between two point patterns.
+\newblock \emph{IEEE Transactions on Pattern Analysis and Machine Intelligence}, 1991.
+
+\bibitem[Yi et~al.(2025)]{einexus}
+Zhonghua Yi et~al.
+\newblock {EI-Nexus}: Towards unmediated and flexible inter-modality local feature extraction and matching for event-image data.
+\newblock In \emph{IEEE/CVF Winter Conference on Applications of Computer Vision (WACV)}, 2025.
+
+\bibitem[Zhu et~al.(2018)Zhu, Thakur, {\"O}zaslan, Pfrommer, Kumar, and Daniilidis]{mvsec}
+Alex~Zihao Zhu, Dinesh Thakur, Tolga {\"O}zaslan, Bernd Pfrommer, Vijay Kumar, and Kostas Daniilidis.
+\newblock The multivehicle stereo event camera dataset: An event camera dataset for {3D} perception.
+\newblock \emph{IEEE Robotics and Automation Letters}, 2018.
+
+\end{thebibliography}
