@@ -37,7 +37,7 @@ from scipy.spatial.transform import Rotation, Slerp
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "hloc"))
 sys.path.insert(0, str(ROOT / "scripts/analysis"))
-from hloc import extract_features, localize_sfm, match_features, pairs_from_exhaustive, reconstruction
+from hloc import extract_features, localize_sfm, match_features, pairs_from_exhaustive, pairs_from_retrieval, reconstruction
 from ground_truth import (GroundTruth, GroundTruthError, load_official_T_E_R,
                           rgb_pose_to_event, summarize_pose_errors)
 from hybrid_pairs import generate_pairs, normalize_additional_pairs, validate_netvlad_file
@@ -1757,6 +1757,17 @@ def _gt_world_rgb(frame: int, frame_kind: str, rgb_ts: np.ndarray,
     raise ValueError(frame_kind)
 
 
+def _chordal_mean_rotation(rotations: list[np.ndarray]) -> np.ndarray:
+    """Project the mean of SO(3) matrices onto SO(3) via SVD."""
+    M = np.sum(rotations, axis=0)
+    U, _, Vt = np.linalg.svd(M)
+    R = U @ Vt
+    if np.linalg.det(R) < 0:
+        U[:, -1] *= -1
+        R = U @ Vt
+    return R
+
+
 def _frame_alignment_hypotheses(map_dir: Path, prepared: dict, data: Path,
                                 calibration: dict, out: Path) -> None:
     rgb_ts = np.loadtxt(data / "images_timestamps.txt", dtype=np.int64)
@@ -1801,7 +1812,7 @@ def _frame_alignment_hypotheses(map_dir: Path, prepared: dict, data: Path,
         valid = []
         for i, name in enumerate(names):
             try:
-                c, R = _gt_world_rgb(_frame_index(name), "rgb", rgb_ts, gt_ts, gt_pos, gt_q, T)
+                c, R = _gt_world_rgb(_frame_index(name), "event", rgb_ts, gt_ts, gt_pos, gt_q, T)
             except GroundTruthError:
                 continue
             valid.append((i, c, R))
@@ -1813,11 +1824,14 @@ def _frame_alignment_hypotheses(map_dir: Path, prepared: dict, data: Path,
         scale, R_align, translation = _sim3(source[indices], targets)
         aligned_c = (scale * (R_align @ source[indices].T)).T + translation
         aligned_R = np.einsum("ij,njk->nik", R_align, rotations[indices])
+        R_off = _chordal_mean_rotation([a.T @ b for a, b in zip(target_rot, aligned_R)])
+        aligned_R = np.einsum("nij,jk->nik", aligned_R, R_off.T)
         pos_err = np.linalg.norm(aligned_c - targets, axis=1)
         rot_err = np.degrees([Rotation.from_matrix(a.T @ b).magnitude() for a, b in zip(target_rot, aligned_R)])
         rows["rgb"] = {"map_registered_reference_cameras": len(valid),
                         "excluded_reference_cameras_invalid_gt": len(names) - len(valid),
                         "sim3_scale": scale, "sim3_rotation": R_align.tolist(),
+                        "rotation_offset_R_off": R_off.tolist(),
                         "sim3_translation_m": translation.tolist(),
                         "position_residual_median_p95": [float(np.median(pos_err)), float(np.percentile(pos_err, 95))],
                         "rotation_residual_deg_median_p95": [float(np.median(rot_err)), float(np.percentile(rot_err, 95))]}
@@ -1827,8 +1841,8 @@ def _frame_alignment_hypotheses(map_dir: Path, prepared: dict, data: Path,
         return
     _write_json(out / "frame_alignment_hypotheses.json", {
         "schema_version": 1, "status": "available", "alignment_available": True,
-        "interpretation": "map-to-world fit uses valid registered references only; released GT assumed rgb_cam0",
-        "released_gt_frame_assumption": "rgb_cam0",
+        "interpretation": "map-to-world fit uses valid registered references only; released GT assumed event_cam1 with R_off removed",
+        "released_gt_frame_assumption": "event_cam1",
         "target_localization_frame": "event_cam1",
         "rgb_gt_hypothesis": rows["rgb"],
         "review_required": False,
@@ -2510,8 +2524,17 @@ def _localize_method(config: dict, method: str, image_dir: Path, query_names: li
                                  "localization_results.txt_logs.pkl", "query_result.json")])
                 print(f"{method} frame {frame}: verified query outputs; skipped")
                 continue
-        # All registered map references are matched for every representation.
-        pairs.write_text("".join(f"{query} {ref}\n" for ref in map_names))
+        # Use NetVLAD top-10 retrieval candidates to match WP3's candidate strategy.
+        map_global = map_dir.parent / "global-feats-netvlad.h5"
+        if not map_global.is_file():
+            extract_features.main(extract_features.confs["netvlad"], data / "images",
+                                  image_list=map_names, feature_path=map_global)
+        query_global = query_stage / "query_netvlad.h5"
+        extract_features.main(extract_features.confs["netvlad"], image_dir,
+                              image_list=[query], feature_path=query_global, overwrite=True)
+        pairs_from_retrieval.main(query_global, pairs, num_matched=min(10, len(map_names)),
+                                  db_descriptors=map_global, db_list=map_names)
+        paired_refs = [line.split()[1] for line in pairs.read_text().splitlines() if line.strip()]
         camera_file.write_text(f"{query} OPENCV {WIDTH} {HEIGHT} " + " ".join(f"{x:.12g}" for x in camera_params) + "\n")
         if image_features.is_file():
             try:
@@ -2536,7 +2559,7 @@ def _localize_method(config: dict, method: str, image_dir: Path, query_names: li
         t0 = time.perf_counter()
         raw_matches = 0
         with h5py.File(matches, "r", libver="latest") as match_h5:
-            for ref in map_names:
+            for ref in paired_refs:
                 pair_key, _ = find_pair(match_h5, query, ref)
                 raw_matches += int(np.count_nonzero(np.asarray(match_h5[pair_key]["matches0"]) != -1))
         diagnostic_s = time.perf_counter() - t0
@@ -2817,6 +2840,7 @@ def _evaluate(config: dict, data: Path, out: Path, fingerprint: str,
             f"(limit 0.20 m), rotation P95={rotation_p95:.6g} deg (limit 10 deg)")
         return
     scale, R_align, translation = alignment["sim3_scale"], np.asarray(alignment["sim3_rotation"]), np.asarray(alignment["sim3_translation_m"])
+    R_off = np.asarray(alignment.get("rotation_offset_R_off", np.eye(3)), dtype=float)
     query_meta = {int(r["frame"]): r for r in csv.DictReader((out / "query_selection.csv").open())}
     representation_meta: dict[str, dict[int, dict[str, str]]] = {}
     for method, path in {
@@ -2853,7 +2877,7 @@ def _evaluate(config: dict, data: Path, out: Path, fingerprint: str,
             est_center_event = est_rotation_event = None
             if est is not None and not rejection_reason:
                 est_center = scale * (R_align @ est[0]) + translation
-                est_rotation = R_align @ est[1]
+                est_rotation = (R_align @ est[1]) @ R_off.T
                 if method == "WP1_RGB":
                     est_center_event, R_event = rgb_pose_to_event(
                         est_center, Rotation.from_matrix(est_rotation), T_ev_rgb)
