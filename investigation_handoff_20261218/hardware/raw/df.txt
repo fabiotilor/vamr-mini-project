@@ -1,0 +1,17 @@
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sdb4       172G  156G  7.1G  96% /
+tmpfs            16G     0   16G   0% /dev
+tmpfs           3.2G  2.3M  3.2G   1% /run
+tmpfs           5.0M  4.0K  5.0M   1% /run/lock
+tmpfs           3.2G  112K  3.2G   1% /run/user/1000
+efivarfs        128K  107K   17K  87% /sys/firmware/efi/efivars
+/dev/sda2        96M   56M   41M  58% /boot/efi
+/dev/sdb1       735G  263G  472G  36% /media/fabio/DATA
+tmpfs            16G     0   16G   0% /tmp/codex-daemon-1000
+tmpfs            16G     0   16G   0% /home/fabio/VAMR-run4-integration/.agents
+tmpfs            16G     0   16G   0% /home/fabio/VAMR-run4-integration/.codex
+tmpfs            16G     0   16G   0% /home/fabio/VAMR-run4-integration/.aws
+tmpfs            16G     0   16G   0% /tmp/.git
+tmpfs            16G     0   16G   0% /tmp/.agents
+tmpfs            16G     0   16G   0% /tmp/.codex
+tmpfs            16G     0   16G   0% /tmp/.aws

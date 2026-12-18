@@ -1,0 +1,7 @@
+label,med_events_success,med_events_fail,below_20k,below_20k_success,med_events_all
+EI-Nexus t5ms,55783.0,24035.0,67,15,41161.0
+EI-Nexus t10ms,97650.0,47178.0,30,9,82093.5
+EI-Nexus t20ms,179288.0,99476.0,15,6,157910.5
+EI-Nexus t50ms,369495.5,388997.0,6,4,373077.5
+EI-Nexus t100ms,685571.0,994953.5,0,0,769703.0
+EI-Nexus c10ms,103909.0,43150.0,29,4,83140.5
