@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Resumable single-sequence WP1/WP2 evaluation on one shared RGB map.
 
-Run one stage at a time with a versioned config. The final GT stage uses the
-disclosed released-rgb_cam0 assumption and reports invalid queries explicitly;
+Run one stage at a time with a versioned config. The final GT stage uses an explicit released-GT camera-frame assumption
+(rgb_cam0 or event_cam1) and reports invalid queries explicitly;
 mapping and localization can complete even when GT evaluation is unavailable.
 """
 from __future__ import annotations
@@ -38,8 +38,9 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "hloc"))
 sys.path.insert(0, str(ROOT / "scripts/analysis"))
 from hloc import extract_features, localize_sfm, match_features, pairs_from_exhaustive, pairs_from_retrieval, reconstruction
-from ground_truth import (GroundTruth, GroundTruthError, load_official_T_E_R,
-                          rgb_pose_to_event, summarize_pose_errors)
+from ground_truth import (GroundTruth, GroundTruthError, event_pose_to_rgb,
+                          load_official_T_E_R, rgb_pose_to_event,
+                          summarize_pose_errors)
 from hybrid_pairs import generate_pairs, normalize_additional_pairs, validate_netvlad_file
 from hybrid_initialization import InitializationThresholds, rank_fresh_database_candidates
 from audit_hybrid_v2_map import (audit_hybrid_v2_map, capture_isolation_snapshot,
@@ -866,6 +867,110 @@ def _migrate_subject04_pair_metadata_recovery(out: Path, config: dict, fingerpri
     return True
 
 
+def _migrate_sequence01_hloc_options_resume(out: Path, config: dict,
+                                                fingerprint: str,
+                                                old_metadata: dict) -> bool:
+    """Advance only the verified prepare stage of the interrupted sequence 01 run."""
+    expected_old_fingerprint = (
+        "45b9ef76c12e05c3756f3a2a14fe5fed02377143ad469ea6034193b3946f75c6"
+    )
+    expected_old_runner = (
+        "98ea6fdf03f7df165301a1fbd68af0928c4e675baace9bcbcd4e3d54af6f08f3"
+    )
+
+    software = old_metadata.get("software", {})
+    if (config.get("sequence") != "01_peanuts_light"
+            or config.get("released_ground_truth_frame") != "event_cam1"
+            or old_metadata.get("config") != config
+            or old_metadata.get("config_sha256") != expected_old_fingerprint
+            or software.get("runner_sha256") != expected_old_runner
+            or not fingerprint):
+        return False
+
+    current_hloc = subprocess.run(
+        ["git", "-C", str(ROOT / "hloc"), "rev-parse", "HEAD"],
+        check=False, capture_output=True, text=True
+    ).stdout.strip()
+    if (not current_hloc
+            or software.get("hloc_revision") != current_hloc):
+        return False
+
+    state_dir = out / "stage_state"
+    prepare_path = state_dir / "prepare.json"
+    if not prepare_path.is_file() or (state_dir / "map.json").exists():
+        return False
+    if sorted(p.name for p in state_dir.glob("*.json")) != ["prepare.json"]:
+        return False
+
+    old_fingerprint = old_metadata["config_sha256"]
+    _validate_stage_record(out, "prepare", old_fingerprint)
+
+    data_root = Path(config["data_root"]).expanduser().resolve()
+    _verify_prepare_sources(config, data_root, out)
+
+    prepared_path = out / "prepared_sequence.json"
+    prepared = json.loads(prepared_path.read_text())
+    if prepared.get("config_sha256") != old_fingerprint:
+        return False
+
+    migration_path = out / "runner_compatibility_migration_sequence01_hloc_options.json"
+    if migration_path.exists():
+        raise RuntimeError(f"Sequence 01 compatibility migration record already exists: {migration_path}")
+
+    # Preserve exact pre-migration metadata and prepare artifacts.
+    backups = {
+        out / "run_metadata_pre_hloc_options_migration.json":
+            (out / "run_metadata.json").read_bytes(),
+        out / "prepared_sequence_pre_hloc_options_migration.json":
+            prepared_path.read_bytes(),
+        out / "prepare_state_pre_hloc_options_migration.json":
+            prepare_path.read_bytes(),
+    }
+    for path, payload in backups.items():
+        if path.exists():
+            raise FileExistsError(f"Refusing to overwrite migration backup: {path}")
+        path.write_bytes(payload)
+
+    # The prepare content is unchanged; only its embedded fingerprint advances.
+    prepared["config_sha256"] = fingerprint
+    _write_json(prepared_path, prepared)
+
+    old_prepare_state = json.loads(prepare_path.read_text())
+    _mark_stage(
+        out, "prepare", fingerprint,
+        [prepared_path, out / "query_selection.csv",
+         out / "reference_selection.csv", out / "camera_calibration_resolved.json"],
+        {**old_prepare_state.get("details", {}),
+         "compatibility_fingerprint_advanced": True,
+         "reason": "resume after HLoc/PyCOLMAP IncrementalPipelineOptions conversion"}
+    )
+
+    migrated_metadata = dict(old_metadata)
+    migrated_metadata["config_sha256"] = fingerprint
+    migrated_software = dict(software)
+    migrated_software["runner_sha256"] = _sha256(Path(__file__).resolve())
+    migrated_metadata["software"] = migrated_software
+    _write_json(out / "run_metadata.json", migrated_metadata)
+
+    _write_json(migration_path, {
+        "status": "validated_and_migrated",
+        "sequence": "01_peanuts_light",
+        "reason": "resume after converting PyCOLMAP IncrementalPipelineOptions to the dict expected by HLoc",
+        "old_runner_sha256": expected_old_runner,
+        "new_runner_sha256": migrated_software["runner_sha256"],
+        "old_config_sha256": old_fingerprint,
+        "new_config_sha256": fingerprint,
+        "hloc_revision": current_hloc,
+        "validated_prepare_outputs": [
+            "prepared_sequence.json", "query_selection.csv",
+            "reference_selection.csv", "camera_calibration_resolved.json"
+        ],
+        "map_stage_started": False,
+        "partial_map_artifacts_preserved": True
+    })
+    return True
+
+
 def _migrate_hybrid_prepare_for_feature_reuse(out: Path, config: dict, fingerprint: str,
                                              old_metadata: dict) -> bool:
     """Refresh only the validated prepare marker after the SuperPoint reuse fix."""
@@ -1269,8 +1374,10 @@ def _load_config(path: Path) -> tuple[dict, Path, Path, str]:
         raise ValueError("Unsupported config schema_version")
     config.setdefault("released_ground_truth_frame", "rgb_cam0")
     config.setdefault("ground_truth_max_gap_factor", 3.0)
-    if config["released_ground_truth_frame"] != "rgb_cam0":
-        raise ValueError("Current absolute evaluation supports the explicit rgb_cam0 release-frame assumption only")
+    if config["released_ground_truth_frame"] not in ("rgb_cam0", "event_cam1"):
+        raise ValueError(
+            "released_ground_truth_frame must be exactly 'rgb_cam0' or 'event_cam1'"
+        )
     if "initial_pair_images" in config:
         value = config["initial_pair_images"]
         try:
@@ -1312,6 +1419,7 @@ def _initialize_run(config_path: Path, config: dict, data_root: Path,
         old = json.loads(manifest.read_text())
         if old.get("config_sha256") != fingerprint:
             if (not _migrate_subject00_auto_map_manifest_failure(out, config, fingerprint, old)
+                    and not _migrate_sequence01_hloc_options_resume(out, config, fingerprint, old)
                     and not _migrate_subject04_finalize_compatibility(out, config, fingerprint, old)
                     and not _migrate_subject04_pair_metadata_recovery(out, config, fingerprint, old)
                     and not _migrate_known_alignment_failure(out, config, fingerprint, old)
@@ -1734,13 +1842,28 @@ def _map_quality_metrics(reconstruction_obj) -> dict:
 
 
 def _alignment_unavailable_record(reason_code: str, reason: str,
-                                  camera_count: int, singular_values=None) -> dict:
+                                  camera_count: int, singular_values=None,
+                                  released_gt_frame: str = "rgb_cam0") -> dict:
     """Represent a failed GT diagnostic without implying an alignment exists."""
-    result = {"schema_version": 1, "status": "unavailable", "alignment_available": False,
-              "reason_code": reason_code, "reason": reason,
-              "map_registered_reference_cameras": camera_count,
-              "interpretation": "reference-camera GT diagnostic only; unavailable alignment is not a localization failure",
-              "gt_accuracy_and_recall": "withheld; no valid alignment available"}
+    if released_gt_frame not in ("rgb_cam0", "event_cam1"):
+        raise ValueError(f"Unsupported released GT frame: {released_gt_frame}")
+    result = {
+        "schema_version": 1,
+        "alignment_geometry_version": 2,
+        "status": "unavailable",
+        "alignment_available": False,
+        "reason_code": reason_code,
+        "reason": reason,
+        "map_registered_reference_cameras": camera_count,
+        "released_gt_frame_assumption": released_gt_frame,
+        "target_localization_frame": "event_cam1",
+        "interpretation": (
+            f"released GT assumed {released_gt_frame}; reference alignment "
+            "is evaluated in event_cam1 coordinates; unavailable alignment "
+            "is not a localization failure"
+        ),
+        "gt_accuracy_and_recall": "withheld; no valid alignment available",
+    }
     if singular_values is not None:
         result["camera_center_singular_values"] = [float(x) for x in singular_values]
     return result
@@ -1748,13 +1871,37 @@ def _alignment_unavailable_record(reason_code: str, reason: str,
 
 def _gt_world_rgb(frame: int, frame_kind: str, rgb_ts: np.ndarray,
                   gt_ts: np.ndarray, gt_pos: np.ndarray, gt_q: np.ndarray,
-                  T_event_rgb: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    center, R = _interpolate_gt(frame, rgb_ts, gt_ts, gt_pos, gt_q)
-    if frame_kind == "event":
-        return center + R @ T_event_rgb[:3, 3], R @ T_event_rgb[:3, :3]
+                  T_event_rgb: np.ndarray,
+                  released_gt_frame: str) -> tuple[np.ndarray, np.ndarray]:
+    """Return a released GT pose expressed in RGB or event camera coordinates.
+
+    The raw released trajectory is interpreted according to
+    released_gt_frame. Extrinsic translation is applied only in metric world
+    coordinates, never to arbitrary-scale COLMAP map coordinates.
+    """
+    if released_gt_frame not in ("rgb_cam0", "event_cam1"):
+        raise ValueError(f"Unsupported released GT frame: {released_gt_frame}")
+
+    center_raw, R_raw = _interpolate_gt(frame, rgb_ts, gt_ts, gt_pos, gt_q)
+    rotation_raw = Rotation.from_matrix(R_raw)
+
     if frame_kind == "rgb":
-        return center, R
-    raise ValueError(frame_kind)
+        if released_gt_frame == "rgb_cam0":
+            return center_raw, R_raw
+        center_rgb, rotation_rgb = event_pose_to_rgb(
+            center_raw, rotation_raw, T_event_rgb
+        )
+        return center_rgb, rotation_rgb.as_matrix()
+
+    if frame_kind == "event":
+        if released_gt_frame == "event_cam1":
+            return center_raw, R_raw
+        center_event, rotation_event = rgb_pose_to_event(
+            center_raw, rotation_raw, T_event_rgb
+        )
+        return center_event, rotation_event.as_matrix()
+
+    raise ValueError(f"Unsupported requested GT frame kind: {frame_kind}")
 
 
 def _chordal_mean_rotation(rotations: list[np.ndarray]) -> np.ndarray:
@@ -1769,10 +1916,16 @@ def _chordal_mean_rotation(rotations: list[np.ndarray]) -> np.ndarray:
 
 
 def _frame_alignment_hypotheses(map_dir: Path, prepared: dict, data: Path,
-                                calibration: dict, out: Path) -> None:
+                                calibration: dict, out: Path,
+                                released_gt_frame: str = "rgb_cam0") -> None:
+    """Fit map-to-world Sim(3) in RGB coordinates and assess alignment in event coordinates."""
+    if released_gt_frame not in ("rgb_cam0", "event_cam1"):
+        raise ValueError(f"Unsupported released GT frame: {released_gt_frame}")
+
     rgb_ts = np.loadtxt(data / "images_timestamps.txt", dtype=np.int64)
     gt_ts, gt_pos, gt_q = _read_gt(data / "stamped_groundtruth.txt")
     T = np.asarray(calibration["T_event_rgb"], dtype=float)
+
     rec = pycolmap.Reconstruction(str(map_dir))
     names, map_centers, map_rotations = [], [], []
     for im in rec.images.values():
@@ -1780,69 +1933,178 @@ def _frame_alignment_hypotheses(map_dir: Path, prepared: dict, data: Path,
         names.append(im.name)
         map_centers.append(center)
         map_rotations.append(rot)
+
     if set(names) & {q["query"] for q in prepared["query_windows"]}:
         raise RuntimeError("Held-out query image registered in shared map")
+
     ref_frames = {int(x) for x in prepared["split"]["reference_frames"]}
-    unexpected = { _frame_index(name) for name in names } - ref_frames
+    unexpected = {_frame_index(name) for name in names} - ref_frames
     if unexpected:
-        raise RuntimeError(f"Map registered images outside the reference-frame split: {sorted(unexpected)[:10]}")
-    source = np.asarray(map_centers)
-    rotations = np.asarray(map_rotations)
+        raise RuntimeError(
+            f"Map registered images outside the reference-frame split: "
+            f"{sorted(unexpected)[:10]}"
+        )
+
+    source = np.asarray(map_centers, dtype=float)
+    rotations = np.asarray(map_rotations, dtype=float)
+
     def unavailable(reason_code: str, reason: str, singular_values=None) -> None:
-        _write_json(out / "frame_alignment_hypotheses.json",
-                    _alignment_unavailable_record(reason_code, reason, len(names), singular_values))
+        _write_json(
+            out / "frame_alignment_hypotheses.json",
+            _alignment_unavailable_record(
+                reason_code, reason, len(names), singular_values,
+                released_gt_frame=released_gt_frame,
+            ),
+        )
 
     if len(names) < 3:
-        unavailable("insufficient_reference_cameras",
-                    "Fewer than three registered reference cameras; reference-only GT alignment is unavailable")
+        unavailable(
+            "insufficient_reference_cameras",
+            "Fewer than three registered reference cameras; "
+            "reference-only GT alignment is unavailable",
+        )
         return
+
     try:
         singular = np.linalg.svd(source - source.mean(axis=0), compute_uv=False)
     except (np.linalg.LinAlgError, ValueError, FloatingPointError) as exc:
-        unavailable("alignment_numerical_failure",
-                    f"Reference-only GT alignment could not be computed: {type(exc).__name__}: {exc}")
+        unavailable(
+            "alignment_numerical_failure",
+            f"Reference-only GT alignment could not be computed: "
+            f"{type(exc).__name__}: {exc}",
+        )
         return
+
     if singular[0] <= 1e-9 or singular[1] / singular[0] < 1e-3:
-        unavailable("nearly_collinear_reference_camera_centers",
-                    "Reference camera centers are nearly collinear; reference-only GT alignment is ambiguous",
-                    singular)
+        unavailable(
+            "nearly_collinear_reference_camera_centers",
+            "Reference camera centers are nearly collinear; "
+            "reference-only GT alignment is ambiguous",
+            singular,
+        )
         return
-    rows = {}
+
     try:
         valid = []
         for i, name in enumerate(names):
+            frame = _frame_index(name)
             try:
-                c, R = _gt_world_rgb(_frame_index(name), "event", rgb_ts, gt_ts, gt_pos, gt_q, T)
+                # Sim(3) must map COLMAP RGB camera centres to metric RGB GT
+                # centres. In particular, do not apply the metric extrinsic
+                # translation to arbitrary-scale map coordinates.
+                c_rgb, R_rgb = _gt_world_rgb(
+                    frame, "rgb", rgb_ts, gt_ts, gt_pos, gt_q, T,
+                    released_gt_frame,
+                )
+                # Independently retain the GT pose in the target event frame
+                # for the reference residual and R_off calculation.
+                c_event, R_event = _gt_world_rgb(
+                    frame, "event", rgb_ts, gt_ts, gt_pos, gt_q, T,
+                    released_gt_frame,
+                )
             except GroundTruthError:
                 continue
-            valid.append((i, c, R))
+            valid.append((i, c_rgb, R_rgb, c_event, R_event))
+
         if len(valid) < 3:
-            raise ValueError("Fewer than three registered reference cameras have valid, gap-safe GT")
+            raise ValueError(
+                "Fewer than three registered reference cameras have valid, gap-safe GT"
+            )
+
         indices = np.asarray([x[0] for x in valid], dtype=int)
-        targets = np.asarray([x[1] for x in valid])
-        target_rot = np.asarray([x[2] for x in valid])
-        scale, R_align, translation = _sim3(source[indices], targets)
-        aligned_c = (scale * (R_align @ source[indices].T)).T + translation
-        aligned_R = np.einsum("ij,njk->nik", R_align, rotations[indices])
-        R_off = _chordal_mean_rotation([a.T @ b for a, b in zip(target_rot, aligned_R)])
-        aligned_R = np.einsum("nij,jk->nik", aligned_R, R_off.T)
-        pos_err = np.linalg.norm(aligned_c - targets, axis=1)
-        rot_err = np.degrees([Rotation.from_matrix(a.T @ b).magnitude() for a, b in zip(target_rot, aligned_R)])
-        rows["rgb"] = {"map_registered_reference_cameras": len(valid),
-                        "excluded_reference_cameras_invalid_gt": len(names) - len(valid),
-                        "sim3_scale": scale, "sim3_rotation": R_align.tolist(),
-                        "rotation_offset_R_off": R_off.tolist(),
-                        "sim3_translation_m": translation.tolist(),
-                        "position_residual_median_p95": [float(np.median(pos_err)), float(np.percentile(pos_err, 95))],
-                        "rotation_residual_deg_median_p95": [float(np.median(rot_err)), float(np.percentile(rot_err, 95))]}
+        targets_rgb = np.asarray([x[1] for x in valid], dtype=float)
+        target_rot_rgb = np.asarray([x[2] for x in valid], dtype=float)
+        targets_event = np.asarray([x[3] for x in valid], dtype=float)
+        target_rot_event = np.asarray([x[4] for x in valid], dtype=float)
+
+        # Map coordinates are arbitrary-scale RGB camera coordinates.
+        # The target is metric RGB GT, not event GT.
+        scale, R_align, translation = _sim3(source[indices], targets_rgb)
+
+        aligned_centers_rgb = (
+            scale * (R_align @ source[indices].T)
+        ).T + translation
+        aligned_rotations_rgb = np.einsum(
+            "ij,njk->nik", R_align, rotations[indices]
+        )
+
+        # Convert aligned metric RGB reference poses into event-camera poses.
+        aligned_centers_event = []
+        aligned_rotations_event = []
+        for center_rgb, rotation_rgb in zip(
+            aligned_centers_rgb, aligned_rotations_rgb
+        ):
+            center_event, rotation_event = rgb_pose_to_event(
+                center_rgb, Rotation.from_matrix(rotation_rgb), T
+            )
+            aligned_centers_event.append(center_event)
+            aligned_rotations_event.append(rotation_event.as_matrix())
+
+        aligned_centers_event = np.asarray(aligned_centers_event)
+        aligned_rotations_event = np.asarray(aligned_rotations_event)
+
+        # Estimate orientation offset only from registered reference cameras.
+        R_off = _chordal_mean_rotation([
+            target.T @ aligned
+            for target, aligned in zip(
+                target_rot_event, aligned_rotations_event
+            )
+        ])
+        corrected_rotations_event = np.einsum(
+            "nij,jk->nik", aligned_rotations_event, R_off.T
+        )
+
+        # The quality gate is evaluated in the target event-camera frame.
+        pos_err = np.linalg.norm(
+            aligned_centers_event - targets_event, axis=1
+        )
+        rot_err = np.degrees([
+            Rotation.from_matrix(target.T @ aligned).magnitude()
+            for target, aligned in zip(
+                target_rot_event, corrected_rotations_event
+            )
+        ])
+
+        rows = {
+            "rgb": {
+                "map_registered_reference_cameras": len(valid),
+                "excluded_reference_cameras_invalid_gt": len(names) - len(valid),
+                "sim3_scale": float(scale),
+                "sim3_rotation": R_align.tolist(),
+                "rotation_offset_R_off": R_off.tolist(),
+                "sim3_translation_m": translation.tolist(),
+                "position_residual_median_p95": [
+                    float(np.median(pos_err)),
+                    float(np.percentile(pos_err, 95)),
+                ],
+                "rotation_residual_deg_median_p95": [
+                    float(np.median(rot_err)),
+                    float(np.percentile(rot_err, 95)),
+                ],
+            }
+        }
+
     except (np.linalg.LinAlgError, ValueError, FloatingPointError) as exc:
-        unavailable("alignment_numerical_failure",
-                    f"Reference-only GT alignment could not be computed: {type(exc).__name__}: {exc}", singular)
+        unavailable(
+            "alignment_numerical_failure",
+            f"Reference-only GT alignment could not be computed: "
+            f"{type(exc).__name__}: {exc}",
+            singular,
+        )
         return
+
     _write_json(out / "frame_alignment_hypotheses.json", {
-        "schema_version": 1, "status": "available", "alignment_available": True,
-        "interpretation": "map-to-world fit uses valid registered references only; released GT assumed event_cam1 with R_off removed",
-        "released_gt_frame_assumption": "event_cam1",
+        "schema_version": 1,
+        "alignment_geometry_version": 2,
+        "status": "available",
+        "alignment_available": True,
+        "interpretation": (
+            "map-to-world Sim(3) fitted from COLMAP RGB reference poses to "
+            "metric RGB GT poses; reference residuals and R_off evaluated "
+            "in event_cam1 coordinates; only registered reference cameras "
+            "are used"
+        ),
+        "released_gt_frame_assumption": released_gt_frame,
         "target_localization_frame": "event_cam1",
         "rgb_gt_hypothesis": rows["rgb"],
         "review_required": False,
@@ -1952,8 +2214,20 @@ def _build_map(config: dict, data: Path, out: Path, fingerprint: str) -> None:
                                 "minimum_registration_passed": len(registered_existing) >= recovered_minimum
                                     and rec_existing.num_points3D() > 0,
                                 "resumed_from_existing_validated_reconstruction": True})
-        if not (out / "frame_alignment_hypotheses.json").is_file():
-            _frame_alignment_hypotheses(map_dir, prepared, data, camera, out)
+        existing_alignment_path = out / "frame_alignment_hypotheses.json"
+        existing_alignment = (
+            json.loads(existing_alignment_path.read_text())
+            if existing_alignment_path.is_file() else {}
+        )
+        if (
+            existing_alignment.get("released_gt_frame_assumption")
+            != config.get("released_ground_truth_frame", "rgb_cam0")
+            or existing_alignment.get("alignment_geometry_version") != 2
+        ):
+            _frame_alignment_hypotheses(
+                map_dir, prepared, data, camera, out,
+                config.get('released_ground_truth_frame', 'rgb_cam0')
+            )
         # Legacy runs may not have these bookkeeping JSON files. The saved
         # pair list, matches, reconstruction, and statistics are validated
         # independently above; never fabricate missing metadata or timings.
@@ -2182,7 +2456,10 @@ def _build_map(config: dict, data: Path, out: Path, fingerprint: str) -> None:
                 while (attempt_dir.parent / f"attempt_{rank:02d}_retry_{suffix:02d}").exists():
                     suffix += 1
                 attempt_dir = attempt_dir.parent / f"attempt_{rank:02d}_retry_{suffix:02d}"
-            attempt_rec = reconstruction.run_reconstruction(attempt_dir, database, data / "images", True, options)
+            hloc_options = options.todict()
+            attempt_rec = reconstruction.run_reconstruction(
+                attempt_dir, database, data / "images", True, hloc_options
+            )
             attempt_registered = ({image.name for image in attempt_rec.images.values()}
                                   if attempt_rec is not None else set())
             succeeded = (attempt_rec is not None and set(names) <= attempt_registered
@@ -2234,8 +2511,14 @@ def _build_map(config: dict, data: Path, out: Path, fingerprint: str) -> None:
                 "mapper_init_min_num_inliers": min_init_inliers},
             "database_created_fresh_and_pair_reverified": True})
     else:
-        rec = reconstruction.run_reconstruction(map_dir, database, data / "images", True,
-                                                reconstruction_options)
+        hloc_options = (
+            reconstruction_options.todict()
+            if isinstance(reconstruction_options, pycolmap.IncrementalPipelineOptions)
+            else reconstruction_options
+        )
+        rec = reconstruction.run_reconstruction(
+            map_dir, database, data / "images", True, hloc_options
+        )
     mapper_seconds = time.perf_counter() - mapper_start
     if rec is None:
         raise RuntimeError("COLMAP failed to reconstruct a reference map")
@@ -2271,7 +2554,10 @@ def _build_map(config: dict, data: Path, out: Path, fingerprint: str) -> None:
                         "minimum_registered_images": min_registered,
                         "minimum_registration_passed": len(registered) >= min_registered and rec.num_points3D() > 0,
                         "map_path": str(map_dir), "reconstruction_summary": str(rec.summary())})
-    _frame_alignment_hypotheses(map_dir, prepared, data, camera, out)
+    _frame_alignment_hypotheses(
+        map_dir, prepared, data, camera, out,
+        config.get('released_ground_truth_frame', 'rgb_cam0')
+    )
     audit_path = None
     if initial_pair_names:
         audit_path = stage / "hybrid_v2_audit.json"
@@ -2740,9 +3026,14 @@ def _finalize_hybrid(config: dict, out: Path, fingerprint: str) -> None:
     withheld_path = out / "ground_truth_accuracy_status.json"
     _write_json(withheld_path, {"status": evaluation_status,
         "ground_truth_pose_accuracy": "computed" if evaluation_status == "completed" else "partial_or_unavailable",
-        "released_ground_truth_frame_assumption": "rgb_cam0",
+        "released_ground_truth_frame_assumption": config.get(
+            "released_ground_truth_frame", "rgb_cam0"
+        ),
         "target_pose_frame": "event_cam1",
-        "provenance": "cam0 source frame is an explicit assumption, not verified provenance",
+        "provenance": (
+            "released trajectory frame is an explicit evaluation assumption; "
+            "not independently verified from EDS source documentation"
+        ),
         "reason": (evaluation_detail or {}).get("reason"),
         "evaluate_stage_is_required_after_localization": True})
     baseline = config.get("comparison_baseline")
@@ -2795,13 +3086,17 @@ def _evaluate(config: dict, data: Path, out: Path, fingerprint: str,
     if _stage_done(out, "evaluate", fingerprint) and (out / "absolute_pose_evaluation_v1/status.json").is_file():
         print("evaluate: validated evaluation stage already exists; preserving it")
         return
-    if gt_frame_override not in (None, "rgb"):
-        raise RuntimeError("The event-source override is disabled; the configured source assumption is rgb_cam0")
+    if gt_frame_override not in (None, "rgb", "event"):
+        raise RuntimeError("gt_frame_override must be None, 'rgb', or 'event'")
     eval_out = out / "absolute_pose_evaluation_v1"
     eval_out.mkdir(parents=True, exist_ok=True)
     frame = config.get("released_ground_truth_frame", "rgb_cam0")
-    if frame != "rgb_cam0":
-        raise RuntimeError("Only released_ground_truth_frame=rgb_cam0 is implemented")
+    if gt_frame_override == "rgb":
+        frame = "rgb_cam0"
+    elif gt_frame_override == "event":
+        frame = "event_cam1"
+    if frame not in ("rgb_cam0", "event_cam1"):
+        raise RuntimeError(f"Unsupported released GT frame assumption: {frame}")
     for method in ("WP1_RGB", "WP2_count", "WP2_time_surface", "WP2_E2VID"):
         if not _stage_done(out, f"localize_{method}", fingerprint):
             raise RuntimeError(f"Missing completed localization stage {method}")
@@ -2818,17 +3113,38 @@ def _evaluate(config: dict, data: Path, out: Path, fingerprint: str,
         alignment_record = json.loads(alignment_path.read_text())
     else:
         alignment_record = {}
-    if alignment_record.get("released_gt_frame_assumption") != "rgb_cam0":
-        _frame_alignment_hypotheses(out / "map/reconstruction", prepared, data, camera, eval_out)
+    alignment_is_current = (
+        alignment_record.get("released_gt_frame_assumption") == frame
+        and alignment_record.get("alignment_geometry_version") == 2
+        and alignment_record.get("target_localization_frame") == "event_cam1"
+        and "rgb_gt_hypothesis" in alignment_record
+        and "rotation_offset_R_off" in alignment_record.get("rgb_gt_hypothesis", {})
+    )
+    if not alignment_is_current:
+        print(
+            f"Regenerating reference-only alignment for {frame} -> event_cam1 "
+            "with R_off."
+        )
+        _frame_alignment_hypotheses(
+            out / "map/reconstruction", prepared, data, camera, eval_out, frame
+        )
         alignment_path = eval_out / "frame_alignment_hypotheses.json"
         alignment_record = json.loads(alignment_path.read_text())
     if alignment_record.get("alignment_available") is not True or alignment_record.get("status") != "available":
         reason = alignment_record.get("reason", "reference-only alignment unavailable")
         _write_unavailable_gt_evaluation(config, out, eval_out, fingerprint, prepared, reason)
         return
-    if alignment_record.get("released_gt_frame_assumption") != "rgb_cam0" or "rgb_gt_hypothesis" not in alignment_record:
-        _write_unavailable_gt_evaluation(config, out, eval_out, fingerprint, prepared,
-                                         "saved alignment does not use the rgb_cam0 assumption")
+    if (
+        alignment_record.get("released_gt_frame_assumption") != frame
+        or alignment_record.get("alignment_geometry_version") != 2
+        or alignment_record.get("target_localization_frame") != "event_cam1"
+        or "rgb_gt_hypothesis" not in alignment_record
+    ):
+        _write_unavailable_gt_evaluation(
+            {**config, "released_ground_truth_frame": frame},
+            out, eval_out, fingerprint, prepared,
+            f"saved alignment does not use the required {frame} -> event_cam1 convention"
+        )
         return
     alignment = alignment_record["rgb_gt_hypothesis"]
     position_p95 = float(alignment["position_residual_median_p95"][1])
@@ -2840,7 +3156,17 @@ def _evaluate(config: dict, data: Path, out: Path, fingerprint: str,
             f"(limit 0.20 m), rotation P95={rotation_p95:.6g} deg (limit 10 deg)")
         return
     scale, R_align, translation = alignment["sim3_scale"], np.asarray(alignment["sim3_rotation"]), np.asarray(alignment["sim3_translation_m"])
-    R_off = np.asarray(alignment.get("rotation_offset_R_off", np.eye(3)), dtype=float)
+    if "rotation_offset_R_off" not in alignment:
+        raise RuntimeError("Current alignment is missing its reference-derived R_off.")
+
+    R_off = np.asarray(alignment["rotation_offset_R_off"], dtype=float)
+    if (
+        R_off.shape != (3, 3)
+        or not np.all(np.isfinite(R_off))
+        or not np.allclose(R_off.T @ R_off, np.eye(3), atol=1e-5)
+        or not np.isclose(np.linalg.det(R_off), 1.0, atol=1e-5)
+    ):
+        raise RuntimeError("Reference-derived R_off is not a valid SO(3) rotation.")
     query_meta = {int(r["frame"]): r for r in csv.DictReader((out / "query_selection.csv").open())}
     representation_meta: dict[str, dict[int, dict[str, str]]] = {}
     for method, path in {
@@ -2867,7 +3193,14 @@ def _evaluate(config: dict, data: Path, out: Path, fingerprint: str,
             name = rgb_name if method == "WP1_RGB" else f"{image_query_names[method]}_{f:04d}.png"
             rejection_reason = ""
             try:
-                gt_center, gt_rotation_obj = trajectory.interpolate_event(int(rgb_ts[f]), T_ev_rgb)
+                if frame == "event_cam1":
+                    gt_center, gt_rotation_obj = trajectory.interpolate_rgb(
+                        int(rgb_ts[f])
+                    )
+                else:
+                    gt_center, gt_rotation_obj = trajectory.interpolate_event(
+                        int(rgb_ts[f]), T_ev_rgb
+                    )
                 gt_rotation = gt_rotation_obj.as_matrix()
             except GroundTruthError as exc:
                 gt_center = gt_rotation = None
@@ -2877,13 +3210,18 @@ def _evaluate(config: dict, data: Path, out: Path, fingerprint: str,
             est_center_event = est_rotation_event = None
             if est is not None and not rejection_reason:
                 est_center = scale * (R_align @ est[0]) + translation
-                est_rotation = (R_align @ est[1]) @ R_off.T
+                est_rotation_aligned = R_align @ est[1]
+
                 if method == "WP1_RGB":
+                    # Convert the RGB prediction to event_cam1 first.
                     est_center_event, R_event = rgb_pose_to_event(
-                        est_center, Rotation.from_matrix(est_rotation), T_ev_rgb)
-                    est_rotation_event = R_event.as_matrix()
+                        est_center, Rotation.from_matrix(est_rotation_aligned), T_ev_rgb
+                    )
+                    est_rotation_event = R_event.as_matrix() @ R_off.T
                 else:
-                    est_center_event, est_rotation_event = est_center, est_rotation
+                    # WP2 predictions already use event_cam1.
+                    est_center_event = est_center
+                    est_rotation_event = est_rotation_aligned @ R_off.T
                 pe = float(np.linalg.norm(est_center_event - gt_center))
                 re = float(np.degrees(Rotation.from_matrix(gt_rotation.T @ est_rotation_event).magnitude()))
             success = bool(est is not None and not rejection_reason and pe != "" and
@@ -2959,18 +3297,22 @@ def _evaluate(config: dict, data: Path, out: Path, fingerprint: str,
     rejected_query_count = sum(not r["groundtruth_valid"] for r in rows)
     gt_status = {"status": ("unavailable" if valid_query_count == 0 else
                              "completed_with_rejections" if rejected_query_count else "completed"),
-                 "released_ground_truth_frame_assumption": "rgb_cam0", "target_pose_frame": "event_cam1",
-                 "provenance": "assumption, not independently verified by EDS source documentation",
+                 "released_ground_truth_frame_assumption": frame, "target_pose_frame": "event_cam1",
+                 "provenance": "explicit assumption, not independently verified by EDS source documentation",
                  "valid_evaluated_queries": valid_query_count, "rejected_queries": rejected_query_count,
                  "valid_reference_poses_used_for_alignment": alignment["map_registered_reference_cameras"],
                  "alignment_scale": scale, "alignment_rotation_W_M": R_align.tolist(),
                  "reason": "no query had both a returned pose and valid ground truth" if valid_query_count == 0 else ""}
     _write_json(eval_out / "status.json", gt_status)
     _write_json(eval_out / "evaluation_metadata.json", {"sequence": config["sequence"],
-                "released_ground_truth_frame_assumption": "rgb_cam0",
+                "released_ground_truth_frame_assumption": frame,
                 "target_pose_frame": "event_cam1",
-                "source_provenance_status": "evaluation assumption; not independently verified by EDS publication",
-                "ground_truth_transformation": "T_W_E = T_W_R @ inverse(T_E_R)",
+                "source_provenance_status": "evaluation assumption; not independently verified by EDS source documentation",
+                "ground_truth_transformation": (
+                    "identity: released GT already event_cam1"
+                    if frame == "event_cam1"
+                    else "T_W_E = T_W_R @ inverse(T_E_R)"
+                ),
                 "calibration_source": config["camera_calibration_zip"],
                 "calibration_camchain_member": camera.get("source_yaml"), "T_E_R": T_ev_rgb.tolist(),
                 "site_hand_eye_policy": "already applied to released poses; never reapplied",
@@ -2983,6 +3325,9 @@ def _evaluate(config: dict, data: Path, out: Path, fingerprint: str,
                 "alignment_source": "valid registered map/reference cameras only",
                 "map_pose_exports": "localization_results.txt remains in COLMAP map coordinates; per-query CSV contains aligned pose errors",
                 "sim3_scale": scale, "sim3_rotation": R_align.tolist(), "sim3_translation_m": translation.tolist(),
+                "rotation_offset_R_off": R_off.tolist(),
+                "rotation_offset_source": "valid registered reference cameras only",
+                "rotation_offset_application_frame": "event_cam1",
                 "valid_reference_poses_used_for_alignment": alignment["map_registered_reference_cameras"],
                 "alignment_residuals_scope": "in-sample valid registered references; no query poses used",
                 "metric_scale_status": "scale supplied by GT-fitted Sim3; independent metric scale recovery is not claimed",
@@ -3000,6 +3345,9 @@ def _write_unavailable_gt_evaluation(config: dict, out: Path, eval_out: Path, fi
                                      prepared: dict, reason: str) -> None:
     """Complete the GT stage explicitly as unavailable without blocking other stages."""
     T_E_R, calibration_member = load_official_T_E_R(Path(config["camera_calibration_zip"]))
+    frame = config.get("released_ground_truth_frame", "rgb_cam0")
+    if frame not in ("rgb_cam0", "event_cam1"):
+        raise ValueError(f"Unsupported released GT frame: {frame}")
     rows = []
     for method in ("WP1_RGB", "WP2_count", "WP2_time_surface", "WP2_E2VID"):
         for query in prepared["query_windows"]:
@@ -3022,16 +3370,23 @@ def _write_unavailable_gt_evaluation(config: dict, out: Path, eval_out: Path, fi
     _write_csv(eval_out / "per_query_results.csv", rows)
     _write_csv(eval_out / "method_summary.csv", summaries)
     _write_json(eval_out / "evaluation_metadata.json", {
-        "sequence": config["sequence"], "released_ground_truth_frame_assumption": "rgb_cam0",
+        "sequence": config["sequence"], "released_ground_truth_frame_assumption": frame,
         "target_pose_frame": "event_cam1", "alignment_source": "valid registered references only",
-        "ground_truth_transformation": "T_W_E = T_W_R @ inverse(T_E_R)",
+        "ground_truth_transformation": (
+            "identity: released GT already event_cam1"
+            if frame == "event_cam1"
+            else "T_W_E = T_W_R @ inverse(T_E_R)"
+        ),
         "calibration_source": config["camera_calibration_zip"],
         "calibration_camchain_member": calibration_member, "T_E_R": T_E_R.tolist(),
         "site_hand_eye_policy": "already applied to released poses; never reapplied",
         "config_fingerprint": fingerprint, "runner_sha256": _sha256(Path(__file__).resolve()),
         "status": "unavailable", "reason": reason,
-        "provenance": "cam0 release frame is an explicit assumption, not verified EDS provenance"})
-    status = {"status": "unavailable", "released_ground_truth_frame_assumption": "rgb_cam0",
+        "provenance": (
+            "released trajectory frame is an explicit assumption; "
+            "not independently verified from EDS source documentation"
+        )})
+    status = {"status": "unavailable", "released_ground_truth_frame_assumption": frame,
               "target_pose_frame": "event_cam1", "valid_evaluated_queries": 0,
               "rejected_queries": len(prepared["query_windows"]),
               "planned_queries": len(prepared["query_windows"]), "reason": reason}
