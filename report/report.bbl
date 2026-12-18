@@ -1,4 +1,4 @@
-\begin{thebibliography}{13}
+\begin{thebibliography}{14}
 \providecommand{\natexlab}[1]{#1}
 \providecommand{\url}[1]{\texttt{#1}}
 \expandafter\ifx\csname urlstyle\endcsname\relax
@@ -20,13 +20,18 @@ Daniel DeTone, Tomasz Malisiewicz, and Andrew Rabinovich.
 \newblock {SuperPoint}: Self-supervised interest point detection and description.
 \newblock In \emph{IEEE/CVF Conference on Computer Vision and Pattern Recognition Workshops (CVPRW)}, 2018.
 
+\bibitem[Gallego et~al.(2022)Gallego, Delbr{\"u}ck, Orchard, Bartolozzi, Taba, Censi, Leutenegger, Davison, Conradt, Daniilidis, and Scaramuzza]{gallego2022survey}
+Guillermo Gallego, Tobi Delbr{\"u}ck, Garrick Orchard, Chiara Bartolozzi, Brian Taba, Andrea Censi, Stefan Leutenegger, Andrew~J. Davison, J{\"o}rg Conradt, Kostas Daniilidis, and Davide Scaramuzza.
+\newblock Event-based vision: A survey.
+\newblock \emph{IEEE Transactions on Pattern Analysis and Machine Intelligence}, 44\penalty0 (1):\penalty0 154--180, 2022.
+
 \bibitem[Hidalgo-Carri{\'o} et~al.(2022)Hidalgo-Carri{\'o}, Gallego, and Scaramuzza]{eds}
 Javier Hidalgo-Carri{\'o}, Guillermo Gallego, and Davide Scaramuzza.
 \newblock Event-aided direct sparse odometry.
 \newblock In \emph{Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)}, 2022.
 
-\bibitem[Kim et~al.(2025)]{kim2025privacy}
-Junho Kim et~al.
+\bibitem[Kim et~al.(2025)Kim, Kim, Zahreddine, Welge, Krishnan, Ma, and Wang]{kim2025privacy}
+Junho Kim, Young~Min Kim, Ramzi Zahreddine, Weston~A. Welge, Gurunandan Krishnan, Sizhuo Ma, and Jian Wang.
 \newblock Privacy-preserving visual localization with event cameras.
 \newblock \emph{IEEE Transactions on Image Processing}, 2025.
 
@@ -60,10 +65,10 @@ Shinji Umeyama.
 \newblock Least-squares estimation of transformation parameters between two point patterns.
 \newblock \emph{IEEE Transactions on Pattern Analysis and Machine Intelligence}, 1991.
 
-\bibitem[Yi et~al.(2025)]{einexus}
-Zhonghua Yi et~al.
+\bibitem[Yi et~al.(2025)Yi, Shi, Jiang, Yang, Wang, Gu, Zhang, and Wang]{einexus}
+Zhonghua Yi, Hao Shi, Qi Jiang, Kailun Yang, Ze Wang, Diyang Gu, Yufan Zhang, and Kaiwei Wang.
 \newblock {EI-Nexus}: Towards unmediated and flexible inter-modality local feature extraction and matching for event-image data.
-\newblock In \emph{IEEE/CVF Winter Conference on Applications of Computer Vision (WACV)}, 2025.
+\newblock In \emph{IEEE/CVF Winter Conference on Applications of Computer Vision (WACV)}, pages 1979--1988, 2025.
 
 \bibitem[Zhu et~al.(2018)Zhu, Thakur, {\"O}zaslan, Pfrommer, Kumar, and Daniilidis]{mvsec}
 Alex~Zihao Zhu, Dinesh Thakur, Tolga {\"O}zaslan, Bernd Pfrommer, Vijay Kumar, and Kostas Daniilidis.

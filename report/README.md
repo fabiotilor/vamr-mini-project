@@ -51,7 +51,17 @@ python report/analysis/rotation_offset.py      # reference-only rotation offset,
 python report/analysis/fair_evaluate.py        # tables: summary, per sequence, LOSO window, McNemar, motion, seeds, cross, timing
 python report/analysis/make_fair_figures.py    # fair_success_matrix, fair_error_cdf, fair_robustness
 python report/analysis/make_failure_figure.py  # failure_examples
-python report/make_figures.py                  # representations, window_sweep
+python report/make_figures.py                  # representations
+python report/analysis/einexus_full_evaluate.py # EI-Nexus 00-15 + window sweep: Table 4, Fig. 5 (einexus_window_sweep)
 ```
+
+### EI-Nexus on all sequences (Table 4, Fig. 5)
+
+Run on the GPU machine with the repository's WP3 notebook code (original protocol), no repository changes. Copies of both job scripts are in `report/analysis/`:
+
+- `~/vamr_jobs/einexus_00_15.sh`: builds the maps of 09–15 with `run_own_half.sh` (run4 procedure), links all 16 into `~/vamr_data/own_run4_00_15`, executes `notebook/vamr_pipeline.ipynb` headless with `VAMR_RUN_WP3=1 VAMR_RUN_WP3_FULL=1` (windows c10ms, t20ms) and packs `~/vamr_data/share/{einexus_results_00_15,own_maps_00_15}.tar.gz`.
+- `~/vamr_jobs/einexus_sweep.sh`: runs a copy of the notebook with `WP3_VARIANTS` extended to trailing 5/10/20/50/100 ms (finished c10ms/t20ms runs are reused) and repacks the results.
+
+Unpack both archives into `data/einexus_00_15/` (`wp3_einexus_00_15/` and `maps/`), and copy the ground truth of 09–15 to `data/gt_only/`. The evaluation scores the saved poses exactly like `fair_evaluate.py` (reference-only Sim(3), gate, rotation offset).
 
 The ground truth for the evaluation comes from the official EDS files in `data/gt_only/<seq>/` (`stamped_groundtruth.txt`, `images_timestamps.txt`).
