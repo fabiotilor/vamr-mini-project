@@ -14,6 +14,7 @@
 \@writefile{toc}{\contentsline {section}{\numberline {1}\hskip -1em.~Introduction}{1}{section.1}\protected@file@percent }
 \@writefile{toc}{\contentsline {section}{\numberline {2}\hskip -1em.~Related work}{1}{section.2}\protected@file@percent }
 \@writefile{toc}{\contentsline {paragraph}{Event-based localization.}{1}{section*.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Event representations.}{1}{section*.3}\protected@file@percent }
 \citation{hloc}
 \citation{netvlad}
 \citation{superpoint}
@@ -26,11 +27,10 @@
 \citation{colmap}
 \citation{umeyama}
 \citation{eds}
-\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces The problem. The map stores RGB frames (left column); the event camera must be localized from its events, shown as an E2VID reconstruction, a count image and a time surface (centred 10\,ms window). Two queries of \texttt  {01\_peanuts\_light}: calm (top) and inside the 20--23\,s rotation burst (bottom). In the fast query, the RGB frame is blurred and the count image and time surface show thick, doubled edges. Under the shared protocol, the time surface fails there (43\,cm, 10.4$^\circ $), whereas the count image (3.6\,cm), E2VID (3.7\,cm) and EI-Nexus t20 (1.7\,cm) succeed.}}{2}{figure.caption.1}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces The problem. The map stores RGB frames (left column); the event camera must be localized from its events, shown as an E2VID reconstruction, a count image and a time surface (centred 10\,ms window). Two queries of \texttt  {01\_peanuts\_light}: calm (top) and inside the 20--23\,s rotation burst (bottom). In the fast query, the RGB frame is blurred and the count image and time surface show thick, doubled edges. The time surface fails there (21\,cm, 6.1$^\circ $), whereas the count image (5.1\,cm), E2VID (3.9\,cm) and EI-Nexus t20 (3.8\,cm) succeed.}}{2}{figure.caption.1}\protected@file@percent }
 \providecommand*\caption@xref[2]{\@setref\relax\@undefined{#1}}
-\newlabel{fig:repr}{{1}{2}{The problem. The map stores RGB frames (left column); the event camera must be localized from its events, shown as an E2VID reconstruction, a count image and a time surface (centred 10\,ms window). Two queries of \seq {01\_peanuts\_light}: calm (top) and inside the 20--23\,s rotation burst (bottom). In the fast query, the RGB frame is blurred and the count image and time surface show thick, doubled edges. Under the shared protocol, the time surface fails there (43\,cm, 10.4$^\circ $), whereas the count image (3.6\,cm), E2VID (3.7\,cm) and EI-Nexus t20 (1.7\,cm) succeed}{figure.caption.1}{}}
+\newlabel{fig:repr}{{1}{2}{The problem. The map stores RGB frames (left column); the event camera must be localized from its events, shown as an E2VID reconstruction, a count image and a time surface (centred 10\,ms window). Two queries of \seq {01\_peanuts\_light}: calm (top) and inside the 20--23\,s rotation burst (bottom). In the fast query, the RGB frame is blurred and the count image and time surface show thick, doubled edges. The time surface fails there (21\,cm, 6.1$^\circ $), whereas the count image (5.1\,cm), E2VID (3.9\,cm) and EI-Nexus t20 (3.8\,cm) succeed}{figure.caption.1}{}}
 \newlabel{fig:repr@cref}{{[figure][1][]1}{[1][1][]2}{}{}{}}
-\@writefile{toc}{\contentsline {paragraph}{Event representations.}{2}{section*.3}\protected@file@percent }
 \@writefile{toc}{\contentsline {paragraph}{Structure-based localization.}{2}{section*.4}\protected@file@percent }
 \@writefile{toc}{\contentsline {paragraph}{Event--image matching.}{2}{section*.5}\protected@file@percent }
 \@writefile{toc}{\contentsline {section}{\numberline {3}\hskip -1em.~Method}{2}{section.3}\protected@file@percent }
@@ -43,8 +43,8 @@
 \citation{einexus}
 \citation{mvsec}
 \citation{eds}
-\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Pipeline. WP1 builds an SfM map from RGB reference frames and aligns it to the ground truth with the reference cameras only. For each query, one NetVLAD retrieval gives the same 10 candidate map images to every method; each method matches the query against these candidates. WP2 turns the events into an image and matches it with SuperPoint/LightGlue; WP3 matches the voxel grid directly with EI-Nexus. The 2D--3D pairs of all candidates go into one PnP-RANSAC. Shaded steps are identical for all methods.}}{3}{figure.caption.6}\protected@file@percent }
-\newlabel{fig:pipeline}{{2}{3}{Pipeline. WP1 builds an SfM map from RGB reference frames and aligns it to the ground truth with the reference cameras only. For each query, one NetVLAD retrieval gives the same 10 candidate map images to every method; each method matches the query against these candidates. WP2 turns the events into an image and matches it with SuperPoint/LightGlue; WP3 matches the voxel grid directly with EI-Nexus. The 2D--3D pairs of all candidates go into one PnP-RANSAC. Shaded steps are identical for all methods}{figure.caption.6}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Pipeline. WP1 builds an SfM map from RGB reference frames and aligns it to the ground truth with the reference cameras only. For each query, every method retrieves 10 candidate map images with NetVLAD from its own query image and matches against them. WP2 turns the events into an image and matches it with SuperPoint/LightGlue; WP3 matches the voxel grid directly with EI-Nexus. PnP-RANSAC uses the best covisibility cluster (WP1/WP2) or all candidates (WP3). Shaded steps follow the same procedure for all methods.}}{3}{figure.caption.6}\protected@file@percent }
+\newlabel{fig:pipeline}{{2}{3}{Pipeline. WP1 builds an SfM map from RGB reference frames and aligns it to the ground truth with the reference cameras only. For each query, every method retrieves 10 candidate map images with NetVLAD from its own query image and matches against them. WP2 turns the events into an image and matches it with SuperPoint/LightGlue; WP3 matches the voxel grid directly with EI-Nexus. PnP-RANSAC uses the best covisibility cluster (WP1/WP2) or all candidates (WP3). Shaded steps follow the same procedure for all methods}{figure.caption.6}{}}
 \newlabel{fig:pipeline@cref}{{[figure][2][]2}{[1][2][]3}{}{}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {3.2}\hskip -1em.~WP2: event images}{3}{subsection.3.2}\protected@file@percent }
 \newlabel{sec:wp2}{{3.2}{3}{\texorpdfstring {\hskip -1em.~}{}WP2: event images}{subsection.3.2}{}}
@@ -52,73 +52,65 @@
 \@writefile{toc}{\contentsline {subsection}{\numberline {3.3}\hskip -1em.~WP3: direct matching with EI-Nexus}{3}{subsection.3.3}\protected@file@percent }
 \newlabel{sec:wp3}{{3.3}{3}{\texorpdfstring {\hskip -1em.~}{}WP3: direct matching with EI-Nexus}{subsection.3.3}{}}
 \newlabel{sec:wp3@cref}{{[subsection][3][3]3.3}{[1][3][]3}{}{}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {3.4}\hskip -1em.~Shared localization protocol}{3}{subsection.3.4}\protected@file@percent }
-\newlabel{sec:protocolmethod}{{3.4}{3}{\texorpdfstring {\hskip -1em.~}{}Shared localization protocol}{subsection.3.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.4}\hskip -1em.~Localization protocol}{3}{subsection.3.4}\protected@file@percent }
+\newlabel{sec:protocolmethod}{{3.4}{3}{\texorpdfstring {\hskip -1em.~}{}Localization protocol}{subsection.3.4}{}}
 \newlabel{sec:protocolmethod@cref}{{[subsection][4][3]3.4}{[1][3][]3}{}{}{}}
-\@writefile{toc}{\contentsline {paragraph}{Original protocol.}{3}{section*.9}\protected@file@percent }
 \@writefile{toc}{\contentsline {section}{\numberline {4}\hskip -1em.~Experiments}{3}{section.4}\protected@file@percent }
 \newlabel{sec:setup}{{4}{3}{\texorpdfstring {\hskip -1em.~}{}Experiments}{section.4}{}}
 \newlabel{sec:setup@cref}{{[section][4][]4}{[1][3][]3}{}{}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}\hskip -1em.~Setup}{4}{subsection.4.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Dataset and sequences.}{4}{section*.10}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Sequence properties.}{4}{section*.11}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Queries.}{4}{section*.13}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Metrics.}{4}{section*.14}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Implementation.}{4}{section*.15}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}\hskip -1em.~Comparison under the shared protocol}{4}{subsection.4.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {4.3}\hskip -1em.~EI-Nexus on all sequences}{4}{subsection.4.3}\protected@file@percent }
-\newlabel{sec:einfull}{{4.3}{4}{\texorpdfstring {\hskip -1em.~}{}EI-Nexus on all sequences}{subsection.4.3}{}}
-\newlabel{sec:einfull@cref}{{[subsection][3][4]4.3}{[1][4][]4}{}{}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {4.4}\hskip -1em.~Ablation: event window length}{4}{subsection.4.4}\protected@file@percent }
-\newlabel{sec:window}{{4.4}{4}{\texorpdfstring {\hskip -1em.~}{}Ablation: event window length}{subsection.4.4}{}}
-\newlabel{sec:window@cref}{{[subsection][4][4]4.4}{[1][4][]4}{}{}{}}
-\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Properties of the evaluated EDS sequences. Brightness is the median frame brightness (0--255); fast parts are given in seconds from the first frame.}}{5}{table.caption.12}\protected@file@percent }
-\newlabel{tab:profiles}{{1}{5}{Properties of the evaluated EDS sequences. Brightness is the median frame brightness (0--255); fast parts are given in seconds from the first frame}{table.caption.12}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}\hskip -1em.~Setup}{3}{subsection.4.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Dataset and sequences.}{3}{section*.9}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Sequence properties.}{4}{section*.10}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Queries.}{4}{section*.12}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Metrics.}{4}{section*.13}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Implementation.}{4}{section*.14}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}\hskip -1em.~Main comparison}{4}{subsection.4.2}\protected@file@percent }
+\newlabel{sec:main}{{4.2}{4}{\texorpdfstring {\hskip -1em.~}{}Main comparison}{subsection.4.2}{}}
+\newlabel{sec:main@cref}{{[subsection][2][4]4.2}{[1][4][]4}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.3}\hskip -1em.~Ablation: event window length}{4}{subsection.4.3}\protected@file@percent }
+\newlabel{sec:window}{{4.3}{4}{\texorpdfstring {\hskip -1em.~}{}Ablation: event window length}{subsection.4.3}{}}
+\newlabel{sec:window@cref}{{[subsection][3][4]4.3}{[1][4][]4}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.4}\hskip -1em.~Runtime}{4}{subsection.4.4}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Measured properties of all EDS sequences: median brightness (0--255) and fraction of black pixels, SIFT keypoints per frame, gyroscope rate and GT speed (median/P95), event rate, fast parts (s from start). Thresholds: dark/bright: brightness $<$20/$>$100; low/high tex.: $<$250/$>$600 keypoints; fast rot.: rotation P95 $>$150$^\circ $/s; fast trans.: median speed $\geq $1\,m/s; trans.\ peaks: speed P95 $\geq $2\,m/s; sparse/dense ev.: $<$5/$>$15\,M/s; calm: rotation P95 $<$60$^\circ $/s and speed $<$0.6\,m/s; HDR by eye. $^*$Alignment gate fails.}}{5}{table.caption.11}\protected@file@percent }
+\newlabel{tab:profiles}{{1}{5}{Measured properties of all EDS sequences: median brightness (0--255) and fraction of black pixels, SIFT keypoints per frame, gyroscope rate and GT speed (median/P95), event rate, fast parts (s from start). Thresholds: dark/bright: brightness $<$20/$>$100; low/high tex.: $<$250/$>$600 keypoints; fast rot.: rotation P95 $>$150$^\circ $/s; fast trans.: median speed $\geq $1\,m/s; trans.\ peaks: speed P95 $\geq $2\,m/s; sparse/dense ev.: $<$5/$>$15\,M/s; calm: rotation P95 $<$60$^\circ $/s and speed $<$0.6\,m/s; HDR by eye. $^*$Alignment gate fails}{table.caption.11}{}}
 \newlabel{tab:profiles@cref}{{[table][1][]1}{[1][4][]5}{}{}{}}
-\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Aggregate over the 88 queries of the full-GT sequences 00--03 under the shared protocol. Values per window as c10/t20. Success at 10\,cm\,/\,5$^\circ $ after the offset correction (RANSAC seed 42) with 95\,\% Wilson interval; range over RANSAC seeds 42--44; success without the correction; median errors and P90 rotation error of all queries. The last two columns give the 9 scorable queries of 04/05 and, for comparison, the same 88 queries under the original per-method protocols (Sec.~\ref {sec:protocol}).}}{5}{table.caption.16}\protected@file@percent }
-\newlabel{tab:aggregate}{{2}{5}{Aggregate over the 88 queries of the full-GT sequences 00--03 under the shared protocol. Values per window as c10/t20. Success at 10\,cm\,/\,5$^\circ $ after the offset correction (RANSAC seed 42) with 95\,\% Wilson interval; range over RANSAC seeds 42--44; success without the correction; median errors and P90 rotation error of all queries. The last two columns give the 9 scorable queries of 04/05 and, for comparison, the same 88 queries under the original per-method protocols (Sec.~\ref {sec:protocol})}{table.caption.16}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Aggregate over the 242 queries of the 11 full-GT sequences. Success at 10\,cm\,/\,5$^\circ $ with 95\,\% Wilson interval; successes on the 14 scorable queries of 04, 05 and 12; median errors and P90 rotation error; successes at a strict (2\,cm\,/\,1$^\circ $) and a loose (1\,m\,/\,10$^\circ $) threshold.}}{5}{table.caption.15}\protected@file@percent }
+\newlabel{tab:aggregate}{{2}{5}{Aggregate over the 242 queries of the 11 full-GT sequences. Success at 10\,cm\,/\,5$^\circ $ with 95\,\% Wilson interval; successes on the 14 scorable queries of 04, 05 and 12; median errors and P90 rotation error; successes at a strict (2\,cm\,/\,1$^\circ $) and a loose (1\,m\,/\,10$^\circ $) threshold}{table.caption.15}{}}
 \newlabel{tab:aggregate@cref}{{[table][2][]2}{[1][4][]5}{}{}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {4.5}\hskip -1em.~Effect of the protocol}{5}{subsection.4.5}\protected@file@percent }
-\newlabel{sec:protocol}{{4.5}{5}{\texorpdfstring {\hskip -1em.~}{}Effect of the protocol}{subsection.4.5}{}}
-\newlabel{sec:protocol@cref}{{[subsection][5][4]4.5}{[1][5][]5}{}{}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {4.6}\hskip -1em.~Runtime}{5}{subsection.4.6}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces Successes per sequence (of 22): EI-Nexus per window; RGB, E2VID and event images (c10). Bold: best EI-Nexus window; underlined: best event method, RGB excluded. Total over the 11 full-GT sequences; 10 and 15 fail the alignment gate.}}{5}{table.caption.17}\protected@file@percent }
+\newlabel{tab:einfull}{{3}{5}{Successes per sequence (of 22): EI-Nexus per window; RGB, E2VID and event images (c10). Bold: best EI-Nexus window; underlined: best event method, RGB excluded. Total over the 11 full-GT sequences; 10 and 15 fail the alignment gate}{table.caption.17}{}}
+\newlabel{tab:einfull@cref}{{[table][3][]3}{[1][4][]5}{}{}{}}
 \@writefile{toc}{\contentsline {section}{\numberline {5}\hskip -1em.~WP4: Robustness and discussion}{5}{section.5}\protected@file@percent }
 \newlabel{sec:wp4}{{5}{5}{\texorpdfstring {\hskip -1em.~}{}WP4: Robustness and discussion}{section.5}{}}
 \newlabel{sec:wp4@cref}{{[section][5][]5}{[1][5][]5}{}{}{}}
-\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces Successful queries per sequence under the shared protocol (out of 22; for 04 and 05 out of the 4 and 5 queries with ground truth), with map statistics. One query is 4.5 points; a 95\,\% interval at 20/22 spans 72--97\,\%.}}{6}{table.caption.17}\protected@file@percent }
-\newlabel{tab:persequence}{{3}{6}{Successful queries per sequence under the shared protocol (out of 22; for 04 and 05 out of the 4 and 5 queries with ground truth), with map statistics. One query is 4.5 points; a 95\,\% interval at 20/22 spans 72--97\,\%}{table.caption.17}{}}
-\newlabel{tab:persequence@cref}{{[table][3][]3}{[1][4][]6}{}{}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Success (green) or failure (red) of every GT-valid query of 00--05 under the shared protocol, one row per method and window. A triangle marks queries whose 10 retrieved candidates contain no map image within 5 frames of the query. Failures cluster in time and are often shared between methods.}}{6}{figure.caption.18}\protected@file@percent }
-\newlabel{fig:matrix}{{3}{6}{Success (green) or failure (red) of every GT-valid query of 00--05 under the shared protocol, one row per method and window. A triangle marks queries whose 10 retrieved candidates contain no map image within 5 frames of the query. Failures cluster in time and are often shared between methods}{figure.caption.18}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.1}\hskip -1em.~Illumination}{5}{subsection.5.1}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Success (green) or failure (red) of every GT-valid query of all sequences, one row per method: RGB, E2VID and event images (c10) and EI-Nexus (c10 and t20). A triangle marks queries inside a fast part (Table~\ref {tab:profiles}). Failures cluster in time and are often shared between methods; on 13, every event method fails often.}}{6}{figure.caption.16}\protected@file@percent }
+\newlabel{fig:matrix}{{3}{6}{Success (green) or failure (red) of every GT-valid query of all sequences, one row per method: RGB, E2VID and event images (c10) and EI-Nexus (c10 and t20). A triangle marks queries inside a fast part (Table~\ref {tab:profiles}). Failures cluster in time and are often shared between methods; on 13, every event method fails often}{figure.caption.16}{}}
 \newlabel{fig:matrix@cref}{{[figure][3][]3}{[1][4][]6}{}{}{}}
-\@writefile{lot}{\contentsline {table}{\numberline {4}{\ignorespaces EI-Nexus on all EDS sequences with ground truth (original protocol; successes of 22; bold: best EI-Nexus window; underlined: best event method, RGB excluded), beside RGB, E2VID and event images (c10) on the same maps with the original WP2 protocol. Total over the 11 full-GT sequences. 10 and 15 fail the alignment gate.}}{6}{table.caption.19}\protected@file@percent }
-\newlabel{tab:einfull}{{4}{6}{EI-Nexus on all EDS sequences with ground truth (original protocol; successes of 22; bold: best EI-Nexus window; underlined: best event method, RGB excluded), beside RGB, E2VID and event images (c10) on the same maps with the original WP2 protocol. Total over the 11 full-GT sequences. 10 and 15 fail the alignment gate}{table.caption.19}{}}
-\newlabel{tab:einfull@cref}{{[table][4][]4}{[1][4][]6}{}{}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces EI-Nexus success against trailing window length over the 11 full-GT sequences (original protocol, 242 queries, 95\,\% Wilson band); grey: single sequences (22 queries each). Red: the centred 10\,ms window.}}{6}{figure.caption.20}\protected@file@percent }
-\newlabel{fig:sweep}{{4}{6}{EI-Nexus success against trailing window length over the 11 full-GT sequences (original protocol, 242 queries, 95\,\% Wilson band); grey: single sequences (22 queries each). Red: the centred 10\,ms window}{figure.caption.20}{}}
-\newlabel{fig:sweep@cref}{{[figure][4][]4}{[1][5][]6}{}{}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {5.1}\hskip -1em.~Illumination}{6}{subsection.5.1}\protected@file@percent }
-\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Success with 95\,\% Wilson intervals under the shared protocol. Left: light (01, 02) vs.\ dark (00, 03) sequences, 44 queries each. Right: calm vs.\ fast-rotation queries of 00--05.}}{7}{figure.caption.21}\protected@file@percent }
-\newlabel{fig:robust}{{5}{7}{Success with 95\,\% Wilson intervals under the shared protocol. Left: light (01, 02) vs.\ dark (00, 03) sequences, 44 queries each. Right: calm vs.\ fast-rotation queries of 00--05}{figure.caption.21}{}}
-\newlabel{fig:robust@cref}{{[figure][5][]5}{[1][6][]7}{}{}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {5.2}\hskip -1em.~Motion speed}{7}{subsection.5.2}\protected@file@percent }
-\newlabel{sec:speed}{{5.2}{7}{\texorpdfstring {\hskip -1em.~}{}Motion speed}{subsection.5.2}{}}
-\newlabel{sec:speed@cref}{{[subsection][2][5]5.2}{[1][7][]7}{}{}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {5.3}\hskip -1em.~Texture, event rate and ground-truth coverage}{7}{subsection.5.3}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {5.4}\hskip -1em.~Failure modes}{7}{subsection.5.4}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces EI-Nexus success against trailing window length over the 11 full-GT sequences (242 queries, 95\,\% Wilson band); grey: single sequences (22 queries each). Red: the centred 10\,ms window. Dotted: RGB, E2VID and event images (c10) on the same queries.}}{6}{figure.caption.18}\protected@file@percent }
+\newlabel{fig:sweep}{{4}{6}{EI-Nexus success against trailing window length over the 11 full-GT sequences (242 queries, 95\,\% Wilson band); grey: single sequences (22 queries each). Red: the centred 10\,ms window. Dotted: RGB, E2VID and event images (c10) on the same queries}{figure.caption.18}{}}
+\newlabel{fig:sweep@cref}{{[figure][4][]4}{[1][4][]6}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.2}\hskip -1em.~Motion speed}{6}{subsection.5.2}\protected@file@percent }
+\newlabel{sec:speed}{{5.2}{6}{\texorpdfstring {\hskip -1em.~}{}Motion speed}{subsection.5.2}{}}
+\newlabel{sec:speed@cref}{{[subsection][2][5]5.2}{[1][6][]6}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.3}\hskip -1em.~Sequence properties, event rate and coverage}{6}{subsection.5.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.4}\hskip -1em.~Failure modes}{6}{subsection.5.4}\protected@file@percent }
 \bibstyle{ieeenat_fullname}
 \bibdata{references}
 \bibcite{netvlad}{{1}{2016}{{Arandjelovi{\'c} et~al.}}{{Arandjelovi{\'c}, Gronat, Torii, Pajdla, and Sivic}}}
 \bibcite{bryner2019}{{2}{2019}{{Bryner et~al.}}{{Bryner, Gallego, Rebecq, and Scaramuzza}}}
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Success with 95\,\% Wilson intervals over all sequences. Left: the light (01, 02, 06) vs.\ dark or HDR (00, 03, 07) sequences of the same scenes, 66 queries each. Right: calm vs.\ fast-rotation queries.}}{7}{figure.caption.19}\protected@file@percent }
+\newlabel{fig:robust}{{5}{7}{Success with 95\,\% Wilson intervals over all sequences. Left: the light (01, 02, 06) vs.\ dark or HDR (00, 03, 07) sequences of the same scenes, 66 queries each. Right: calm vs.\ fast-rotation queries}{figure.caption.19}{}}
+\newlabel{fig:robust@cref}{{[figure][5][]5}{[1][4][]7}{}{}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces Failure examples. Top: retrieval miss on 01/343; the 10 candidates retrieved from the count image lack the adjacent map image (d), and the top-1 (c) shows another view. RGB (a), E2VID and EI-Nexus t20 succeed; the count image (b) fails by 0.7\,m and 21$^\circ $, the time surface by 2.0\,m and EI-Nexus c10 by 28\,cm. Bottom: sparse events on 05/537 (9.3k events in 10\,ms); count image (e) and time surface (f) miss by 0.4--0.5\,m, E2VID (g) with its 1\,s warm-up succeeds.}}{7}{figure.caption.20}\protected@file@percent }
+\newlabel{fig:failures}{{6}{7}{Failure examples. Top: retrieval miss on 01/343; the 10 candidates retrieved from the count image lack the adjacent map image (d), and the top-1 (c) shows another view. RGB (a), E2VID and EI-Nexus t20 succeed; the count image (b) fails by 0.7\,m and 21$^\circ $, the time surface by 2.0\,m and EI-Nexus c10 by 28\,cm. Bottom: sparse events on 05/537 (9.3k events in 10\,ms); count image (e) and time surface (f) miss by 0.4--0.5\,m, E2VID (g) with its 1\,s warm-up succeeds}{figure.caption.20}{}}
+\newlabel{fig:failures@cref}{{[figure][6][]6}{[1][6][]7}{}{}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {6}\hskip -1em.~Conclusion}{7}{section.6}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Limitations.}{7}{section*.21}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Future work.}{7}{section*.22}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Acknowledgments.}{7}{section*.23}\protected@file@percent }
 \bibcite{superpoint}{{3}{2018}{{DeTone et~al.}}{{DeTone, Malisiewicz, and Rabinovich}}}
 \bibcite{gallego2022survey}{{4}{2022}{{Gallego et~al.}}{{Gallego, Delbr{\"u}ck, Orchard, Bartolozzi, Taba, Censi, Leutenegger, Davison, Conradt, Daniilidis, and Scaramuzza}}}
-\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces Failure examples (shared protocol). Top: retrieval miss on 01/343; the candidates lack the adjacent map image (d) and the top-1 (c) shows another side. RGB (a) and E2VID still succeed; count image (b), time surface and EI-Nexus fail by 1.2--1.7\,m. Bottom: sparse events on 05/537 (9.3k events in 10\,ms); count image (e) and time surface (f) miss by 0.5\,m, E2VID (g) with its 1\,s warm-up succeeds.}}{8}{figure.caption.22}\protected@file@percent }
-\newlabel{fig:failures}{{6}{8}{Failure examples (shared protocol). Top: retrieval miss on 01/343; the candidates lack the adjacent map image (d) and the top-1 (c) shows another side. RGB (a) and E2VID still succeed; count image (b), time surface and EI-Nexus fail by 1.2--1.7\,m. Bottom: sparse events on 05/537 (9.3k events in 10\,ms); count image (e) and time surface (f) miss by 0.5\,m, E2VID (g) with its 1\,s warm-up succeeds}{figure.caption.22}{}}
-\newlabel{fig:failures@cref}{{[figure][6][]6}{[1][7][]8}{}{}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {6}\hskip -1em.~Conclusion}{8}{section.6}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Limitations.}{8}{section*.23}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Future work.}{8}{section*.24}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Acknowledgments.}{8}{section*.25}\protected@file@percent }
 \bibcite{eds}{{5}{2022}{{Hidalgo-Carri{\'o} et~al.}}{{Hidalgo-Carri{\'o}, Gallego, and Scaramuzza}}}
 \bibcite{kim2025privacy}{{6}{2025}{{Kim et~al.}}{{Kim, Kim, Zahreddine, Welge, Krishnan, Ma, and Wang}}}
 \bibcite{hots}{{7}{2017}{{Lagorce et~al.}}{{Lagorce, Orchard, Galluppi, Shi, and Benosman}}}
@@ -129,4 +121,4 @@
 \bibcite{umeyama}{{12}{1991}{{Umeyama}}{{}}}
 \bibcite{einexus}{{13}{2025}{{Yi et~al.}}{{Yi, Shi, Jiang, Yang, Wang, Gu, Zhang, and Wang}}}
 \bibcite{mvsec}{{14}{2018}{{Zhu et~al.}}{{Zhu, Thakur, {\"O}zaslan, Pfrommer, Kumar, and Daniilidis}}}
-\gdef \@abspage@last{9}
+\gdef \@abspage@last{8}

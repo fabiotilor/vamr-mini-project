@@ -9,6 +9,12 @@ latexmk -pdf report.tex      # or: pdflatex, bibtex, pdflatex, pdflatex
 
 All analysis scripts are in `report/analysis/`. Their outputs go to `report/analysis/out/`, and the figures go to `report/figures/`.
 
+**Data used by the report (since 2026-12-18).** Every number and figure comes from two runs on the same 22 query frames per sequence:
+- the EI-Nexus run on all 16 sequences, with its window sweep (`results/wp3_einexus_00_15/`, scored by `einexus_full_evaluate.py`);
+- Fabio's final WP1/WP2 run, run5 (`analysis/out/run5_queries.csv`).
+
+The shared-protocol (00–05) results and the older run4 WP1/WP2 results are no longer used. Their scripts (`fair_comparison.py`, `fair_evaluate.py`, `make_fair_figures.py`) and the sections below that describe them are kept only for the record. Figures: Fig. 3 and Fig. 5 come from `make_allseq_figures.py`, Fig. 4 from `einexus_full_evaluate.py`, Fig. 6 from `make_failure_figure.py`. Table 2 and the text statistics come from the same two CSVs.
+
 ## 1. Maps and run4 inputs (WP1)
 
 The maps are the run4 hybrid maps of sequences 00–08. They are built with the suite settings (map stride 5, 22 queries, hybrid pairs, mapper seed 42):
@@ -52,7 +58,8 @@ python report/analysis/fair_evaluate.py        # tables: summary, per sequence, 
 python report/analysis/make_fair_figures.py    # fair_success_matrix, fair_error_cdf, fair_robustness
 python report/analysis/make_failure_figure.py  # failure_examples
 python report/make_figures.py                  # representations
-python report/analysis/einexus_full_evaluate.py # EI-Nexus 00-15 + window sweep: Table 4, Fig. 5 (einexus_window_sweep)
+python report/analysis/einexus_full_evaluate.py # EI-Nexus 00-15 + window sweep: Table 4, Fig. 4 (einexus_window_sweep, with run5 reference lines)
+python report/analysis/make_allseq_figures.py   # Fig. 3b + Fig. 5 (all sequences: run5 + EI-Nexus); needs out/run5_queries.csv
 ```
 
 ### EI-Nexus on all sequences (Table 4, Fig. 5)
@@ -61,6 +68,8 @@ Run on the GPU machine with the repository's WP3 notebook code (original protoco
 
 - `~/vamr_jobs/einexus_00_15.sh`: builds the maps of 09–15 with `run_own_half.sh` (run4 procedure), links all 16 into `~/vamr_data/own_run4_00_15`, executes `notebook/vamr_pipeline.ipynb` headless with `VAMR_RUN_WP3=1 VAMR_RUN_WP3_FULL=1` (windows c10ms, t20ms) and packs `~/vamr_data/share/{einexus_results_00_15,own_maps_00_15}.tar.gz`.
 - `~/vamr_jobs/einexus_sweep.sh`: runs a copy of the notebook with `WP3_VARIANTS` extended to trailing 5/10/20/50/100 ms (finished c10ms/t20ms runs are reused) and repacks the results.
+
+The RGB/E2VID/count/time-surface columns of Table 4, the all-sequence motion split, the run5 failure statistics and the i7 runtimes come from Fabio's final WP1/WP2 run ("run5", `final_hybrid_evaluation_00_15_run5_cam1_roff`). A compact copy of its per-query rows is `report/analysis/out/run5_queries.csv`. Its full exports are in `investigation_handoff_20261218/` on branch `fabio/run4-integration` (`run5/absolute_per_query_results.csv`, column `success_0p10m_5deg`). Run5 uses NetVLAD top-10 retrieval from each method's own image, a centred 10 ms window, the best covisibility cluster, and GT treated as cam1, on rebuilt maps with the same 22 query frames. Re-scoring EI-Nexus under cam1 (monkey-patch `GroundTruth.interpolate_event` to return the raw pose) changes ≤3 of 242 queries per window. The "matching all map images" numbers (216/217) are the run4 WP2 rows scored by `einexus_full_evaluate.py`.
 
 Unpack both archives into `data/einexus_00_15/` (`wp3_einexus_00_15/` and `maps/`), and copy the ground truth of 09–15 to `data/gt_only/`. The evaluation scores the saved poses exactly like `fair_evaluate.py` (reference-only Sim(3), gate, rotation offset).
 

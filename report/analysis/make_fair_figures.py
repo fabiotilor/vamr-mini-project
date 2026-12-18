@@ -28,7 +28,7 @@ s = s.sort_values(["sequence", "frame"])
 cols = s[s.label == "RGB"][["sequence", "frame", "adjacent"]].reset_index(drop=True)
 M = np.array([[s[(s.label == lab) & (s.sequence == r.sequence) & (s.frame == r.frame)].success_corr.iloc[0]
                for r in cols.itertuples()] for lab in ORDER], float)
-fig, ax = plt.subplots(figsize=(7.0, 2.3))
+fig, ax = plt.subplots(figsize=(7.0, 1.95))
 ax.imshow(M, cmap=matplotlib.colors.ListedColormap(["#d73027", "#1a9850"]), aspect="auto", interpolation="none")
 ax.set_yticks(range(len(ORDER)), ORDER)
 bounds = np.flatnonzero(cols.sequence.values[1:] != cols.sequence.values[:-1]) + 0.5

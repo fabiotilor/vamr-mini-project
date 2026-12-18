@@ -1,8 +1,9 @@
-"""Failure examples for report.tex (shared protocol, RANSAC seed 42).
+"""Failure examples for report.tex (all-sequence data: final WP1/WP2 run "run5" + EI-Nexus run).
 
-Row 1: retrieval miss on 01/343 -- none of the 10 candidates is within 5 frames of the query.
+Row 1: retrieval miss on 01/343 -- none of the 10 candidates that NetVLAD retrieves from the c10 count
+image (EI-Nexus c10 retrieval_pairs.txt, the same retrieval as the run5 count image) is within 5 frames.
 Row 2: sparse events on 05/537 (9.3k events in the centred 10 ms window).
-Event images are the run4 c10 images, which use the same formulas as the shared protocol.
+Event images are the run4 c10 images, which use the same formulas as run5.
 """
 from pathlib import Path
 
@@ -17,8 +18,16 @@ ROOT = Path(__file__).resolve().parents[2]
 FIG = ROOT / "report/figures"
 RUNS = ROOT / "data/own_run4/runs"
 I01 = ROOT / "data/01_peanuts_light/images"
-d = pd.read_csv(Path(__file__).resolve().parent / "out/fair_queries.csv")
-d = d[d.seed == 42]
+OUT = Path(__file__).resolve().parent / "out"
+_r = pd.read_csv(OUT / "run5_queries.csv")
+_r = pd.DataFrame({"sequence": _r.sequence, "frame": _r.frame, "pos_err_m": _r.position_error_m,
+                   "rot_err_corr": _r.rotation_error_deg, "success_corr": _r.success_0p10m_5deg,
+                   "label": _r.method.map({"WP1_RGB": "RGB", "WP2_E2VID": "E2VID c10", "WP2_count": "Count c10",
+                                           "WP2_time_surface": "Time surface c10"})})
+d = _r.dropna(subset=["frame"])
+d["frame"] = d.frame.astype(int)
+TOP1 = open(ROOT / "results/wp3_einexus_00_15/primary/01_peanuts_light/c10ms/retrieval_pairs.txt").read()
+TOP1 = int([l for l in TOP1.splitlines() if l.startswith("count_0000000343")][0].split()[1].split("_")[-1].split(".")[0])
 
 
 def err(seq, frame, label):
@@ -36,7 +45,7 @@ S1, S5 = "01_peanuts_light", "05_rpg_building"
 panels = [
     [(I01 / "frame_0000000343.png", f"(a) RGB query 01/343\n{err(S1, 343, 'RGB')}"),
      (rep(S1, "count", 343), f"(b) count c10\n{err(S1, 343, 'Count c10')}"),
-     (I01 / "frame_0000000470.png", "(c) top-1 retrieved\nmap image 470"),
+     (I01 / f"frame_{TOP1:010d}.png", f"(c) top-1 retrieved\nmap image {TOP1}"),
      (I01 / "frame_0000000345.png", "(d) adjacent map image 345\n(not among the 10)")],
     [(rep(S5, "count", 537), f"(e) 05/537 count c10, 9.3k ev.\n{err(S5, 537, 'Count c10')}"),
      (rep(S5, "time_surface", 537), f"(f) time surface c10\n{err(S5, 537, 'Time surface c10')}"),

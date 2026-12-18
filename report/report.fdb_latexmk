@@ -1,14 +1,14 @@
 # Fdb version 4
-["bibtex report"] 1797581956.55934 "report.aux" "report.bbl" "report" 1797581957.49854 0
+["bibtex report"] 1797605012.51926 "report.aux" "report.bbl" "report" 1797605013.58674 0
   "./ieeenat_fullname.bst" 1797505629.40947 26900 a296cb1ebee73f7bfa143751dc4e1dfd ""
   "./references.bib" 1797581555.60292 4583 abd4c65192fbeffcac798337d0cc5a8e ""
-  "report.aux" 1797581957.37884 17157 41b093ac0f583d613c96c10542c02675 "pdflatex"
+  "report.aux" 1797605013.46154 17850 b36749afe9e018852f137376807cae41 "pdflatex"
   (generated)
   "report.bbl"
   "report.blg"
   (rewritten before read)
-["pdflatex"] 1797581956.59442 "/Users/luca/Documents/Coding/vamr-mini-project/report/report.tex" "report.pdf" "report" 1797581957.49873 0
-  "/Users/luca/Documents/Coding/vamr-mini-project/report/report.tex" 1797581707.42601 40333 bd2552764eafd5141b41e231422054c8 ""
+["pdflatex"] 1797605012.55497 "/Users/luca/Documents/Coding/vamr-mini-project/report/report.tex" "report.pdf" "report" 1797605013.58694 0
+  "/Users/luca/Documents/Coding/vamr-mini-project/report/report.tex" 1797597099.98623 39894 c1c4045ca3e2fb9aa23be4a60b16b35a ""
   "/Users/luca/Library/TinyTeX/texmf-dist/fonts/enc/dvips/base/8r.enc" 1165713224 4850 80dc9bab7f31fb78a000ccfed0e27cab ""
   "/Users/luca/Library/TinyTeX/texmf-dist/fonts/enc/dvips/lm/lm-ec.enc" 1254269338 2375 baa924870cfb487815765f9094cf3728 ""
   "/Users/luca/Library/TinyTeX/texmf-dist/fonts/tfm/adobe/helvetic/phvb.tfm" 1136768653 2300 14616918391efa49ac8b481a75fbdc1a ""
@@ -44,12 +44,14 @@
   "/Users/luca/Library/TinyTeX/texmf-dist/fonts/type1/public/amsfonts/cm/cmex10.pfb" 1248133631 30251 6afa5cb1d0204815a708a080681d4674 ""
   "/Users/luca/Library/TinyTeX/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi10.pfb" 1248133631 36299 5f9df58c2139e7edcf37c8fca4bd384d ""
   "/Users/luca/Library/TinyTeX/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi7.pfb" 1248133631 36281 c355509802a035cadc5f15869451dcee ""
+  "/Users/luca/Library/TinyTeX/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi9.pfb" 1248133631 36094 798f80770b3b148ceedd006d487db67c ""
   "/Users/luca/Library/TinyTeX/texmf-dist/fonts/type1/public/amsfonts/cm/cmr10.pfb" 1248133631 35752 024fb6c41858982481f6968b5fc26508 ""
   "/Users/luca/Library/TinyTeX/texmf-dist/fonts/type1/public/amsfonts/cm/cmr7.pfb" 1248133631 32762 224316ccc9ad3ca0423a14971cfa7fc1 ""
   "/Users/luca/Library/TinyTeX/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy10.pfb" 1248133631 32569 5e5ddc8df908dea60932f3c484a54c0d ""
   "/Users/luca/Library/TinyTeX/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy5.pfb" 1248133631 32915 7bf7720c61a5b3a7ff25b0964421c9b6 ""
   "/Users/luca/Library/TinyTeX/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy6.pfb" 1248133631 32587 1788b0c1c5b39540c96f5e42ccd6dae8 ""
   "/Users/luca/Library/TinyTeX/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy7.pfb" 1248133631 32716 08e384dc442464e7285e891af9f45947 ""
+  "/Users/luca/Library/TinyTeX/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy9.pfb" 1248133631 32442 c975af247b6702f7ca0c299af3616b80 ""
   "/Users/luca/Library/TinyTeX/texmf-dist/fonts/type1/public/lm/lmtt10.pfb" 1255129361 113227 1010e11451afc2822c95dae77c390042 ""
   "/Users/luca/Library/TinyTeX/texmf-dist/fonts/type1/public/lm/lmtt8.pfb" 1255129361 115291 2ae7034c644e971beb573b1e6606f863 ""
   "/Users/luca/Library/TinyTeX/texmf-dist/fonts/type1/public/lm/lmtt9.pfb" 1255129361 108480 ee1de99df36ee0a16b36023b9c9d8a58 ""
@@ -198,15 +200,15 @@
   "/Users/luca/Library/TinyTeX/texmf-var/web2c/pdftex/pdflatex.fmt" 1795058247 2263047 eef35ac01d5a6ddf546c316960928dec ""
   "/Users/luca/Library/TinyTeX/texmf.cnf" 1795058221 637 edd806fb06a89761a6034e1968af9017 ""
   "cvpr.sty" 1797505629.40885 18141 cdd9b335cf81f374039b6dbfdc9b0b58 ""
-  "figures/einexus_window_sweep.pdf" 1797580915.1158 16554 4af1f6351caa51c503120a47c6365780 ""
+  "figures/allseq_robustness.pdf" 1797592079.90991 20240 5b2e2674a29173b9bdb332f1e4cf8ead ""
+  "figures/allseq_success_matrix.pdf" 1797592079.76429 19743 ef2f3deed0c98b515255d0bee890e7ba ""
+  "figures/einexus_window_sweep.pdf" 1797592019.23578 18919 8d0d29c2b21ce38581392d9c4e4ec288 ""
   "figures/failure_examples.pdf" 1797505594.75722 570231 5618a6738ee0cb1fdd8bfa99e4f87beb ""
-  "figures/fair_robustness.pdf" 1797505612.66166 19698 3062de512a5a51e275da642e4782da88 ""
-  "figures/fair_success_matrix.pdf" 1797505612.29577 17951 7e450508eed873c9348b1651874f824b ""
   "figures/representations.pdf" 1797499743.26181 624859 696c0ebd7721a510edfb60e665dbc776 ""
-  "report.aux" 1797581957.37884 17157 41b093ac0f583d613c96c10542c02675 "pdflatex"
-  "report.bbl" 1797581956.58517 5059 33db6788fa6af4de72f15cad823fb8cf "bibtex report"
-  "report.out" 1797581957.38037 3059 2693a81af978038acb7ac611b6124898 "pdflatex"
-  "report.tex" 1797581707.42601 40333 bd2552764eafd5141b41e231422054c8 ""
+  "report.aux" 1797605013.46154 17850 b36749afe9e018852f137376807cae41 "pdflatex"
+  "report.bbl" 1797605012.54295 5059 33db6788fa6af4de72f15cad823fb8cf "bibtex report"
+  "report.out" 1797605013.46294 2988 a6c289fc75057cf3c6f37964028fece9 "pdflatex"
+  "report.tex" 1797597099.98623 39894 c1c4045ca3e2fb9aa23be4a60b16b35a ""
   (generated)
   "report.aux"
   "report.fls"

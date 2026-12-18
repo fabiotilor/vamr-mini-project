@@ -207,6 +207,14 @@ def figure(full, summ):
     ax.errorbar([10], [c.pct], yerr=[[c.pct - 100 * c.ci_lo], [100 * c.ci_hi - c.pct]], fmt="s", color="C3",
                 ms=3, capsize=2, lw=1, zorder=4, label="centred 10 ms")
     ax.plot([], [], color="0.75", lw=0.7, label="one sequence")
+    r5 = OUT / "run5_queries.csv"   # final WP1/WP2 run (Fabio's run5, c10): pooled reference lines
+    if r5.is_file():
+        r = pd.read_csv(r5)
+        r = r[r.groundtruth_valid.astype(bool) & r.sequence.isin(FULL)]
+        for m, name in (("WP1_RGB", "RGB"), ("WP2_E2VID", "E2VID"), ("WP2_count", "count"), ("WP2_time_surface", "TS")):
+            v = 100 * r[r.method == m].success_0p10m_5deg.astype(bool).mean()
+            ax.axhline(v, color="0.35", ls=":", lw=0.7, zorder=0)
+            ax.text(118, v, name, fontsize=5.5, va="center", ha="left", color="0.25")
     ax.set_xscale("log"); ax.set_xticks(L); ax.set_xticklabels([str(l) for l in L])
     ax.set_xlabel("trailing window length (ms)"); ax.set_ylabel("success at 10 cm / 5$^\\circ$ (%)")
     ax.set_ylim(0, 102); ax.grid(alpha=0.3, lw=0.4); ax.legend(frameon=False, fontsize=6.5, loc="upper center", bbox_to_anchor=(0.5, -0.28), ncol=3,
