@@ -49,7 +49,7 @@ def _chordal_mean_rotation(rotations: list[np.ndarray]) -> np.ndarray:
 
 def check_sequence(seq_dir: Path, run_dir: Path) -> dict | None:
     map_dir = run_dir / "map" / "reconstruction"
-    calib_path = run_dir / "calibration.json"
+    calib_path = run_dir / "camera_calibration_resolved.json"
     if not map_dir.is_dir() or not calib_path.is_file():
         return None
 
@@ -131,7 +131,7 @@ def main() -> None:
     header = (f"{'Sequence':<24} {'N':>4} | "
               f"{'cam0 med':>8} {'cam0 p95':>8} | "
               f"{'cam1 med':>8} {'cam1 p95':>8} | "
-              f"{'R_off':>6} {'corr med':>8} {'corr p95':>8}")
+              f"{'R_off(ev)':>9} {'corr med':>8} {'corr p95':>8}")
     print(header)
     print("-" * len(header))
 
@@ -147,7 +147,9 @@ def main() -> None:
         print(f"{seq:<24} {res['n_ref']:>4} | "
               f"{c0['med_deg']:>7.2f}° {c0['p95_deg']:>7.2f}° | "
               f"{c1.get('med_deg', float('nan')):>7.2f}° {c1.get('p95_deg', float('nan')):>7.2f}° | "
-              f"{c0['r_off_deg']:>5.2f}° {c0['corr_med_deg']:>7.2f}° {c0['corr_p95_deg']:>7.2f}°")
+              f"{c1.get('r_off_deg', float('nan')):>8.2f}° "
+              f"{c1.get('corr_med_deg', float('nan')):>7.2f}° "
+              f"{c1.get('corr_p95_deg', float('nan')):>7.2f}°")
 
 
 if __name__ == "__main__":
