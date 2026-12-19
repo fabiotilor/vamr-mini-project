@@ -1,0 +1,15 @@
+sequence,depth_m,rot_residual_cam0_deg,rot_residual_cam1_deg,rot_residual_cam1_corrected_deg
+00_peanuts_dark,1.36,1.97,0.98,0.42
+01_peanuts_light,2.38,2.06,0.73,0.32
+02_rocket_earth_light,3.37,2.38,1.28,0.8
+03_rocket_earth_dark,1.22,2.63,1.21,0.52
+04_floor_loop,2.1,2.51,1.14,0.53
+05_rpg_building,3.22,2.37,1.26,0.83
+06_ziggy_and_fuzz,4.52,2.13,1.05,0.76
+07_ziggy_and_fuzz_hdr,1.47,2.39,1.21,0.56
+08_peanuts_running,1.79,2.35,1.16,0.44
+09_ziggy_flying_pieces,1.89,2.67,1.35,0.48
+11_all_characters,1.58,2.34,1.07,0.48
+12_floor_eight_loop,4.21,2.28,1.06,0.61
+13_airplane,10.48,1.48,0.42,0.27
+14_ziggy_in_the_arena,1.57,1.26,0.63,0.38

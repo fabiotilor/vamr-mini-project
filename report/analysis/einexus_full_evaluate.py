@@ -9,12 +9,16 @@ Ground truth: data/gt_only/<seq>/.
 Scored exactly as fair_evaluate.py (reference-only Sim(3), gate, rotation offset R_off from reference
 images, success 10 cm / 5 deg after correction). WP1/WP2 rows (run4 protocol, same maps) are scored
 the same way for context only.
+The released EDS poses are treated as event-camera (cam1) poses, as in Fabio's run5: the map is aligned to
+the RGB reference poses T_W_R = T_W_E T_E_R and queries are scored against the released pose itself.
 """
+import json
 import sys
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from scipy.spatial.transform import Rotation as R
 from scipy.stats import binomtest, fisher_exact
 
 HERE = Path(__file__).resolve().parent
@@ -35,6 +39,22 @@ WP2 = ["WP1_RGB", "WP2_E2VID", "WP2_count", "WP2_time_surface"]
 FULL = ["00_peanuts_dark", "01_peanuts_light", "02_rocket_earth_light", "03_rocket_earth_dark",
         "06_ziggy_and_fuzz", "07_ziggy_and_fuzz_hdr", "08_peanuts_running", "09_ziggy_flying_pieces",
         "11_all_characters", "13_airplane", "14_ziggy_in_the_arena"]
+
+
+def use_cam1_ground_truth():
+    """Released pose = T_W_E. fair_evaluate assumes cam0, so convert its RGB pose: T_W_R = T_W_E T_E_R.
+
+    interpolate_event() multiplies by T_E_R^-1 again and therefore returns the released pose.
+    """
+    prep = json.loads((fe.RUNS / "00_peanuts_dark/hybrid_auto_v1/prepared_sequence.json").read_text())
+    T_E_R = np.array(prep["camera_calibration"]["T_event_rgb"])
+    released = fe.GroundTruth.interpolate_rgb
+
+    def interpolate_rgb(self, t):
+        c, q = released(self, t)
+        M = q.as_matrix()
+        return c + M @ T_E_R[:3, 3], R.from_matrix(M @ T_E_R[:3, :3])
+    fe.GroundTruth.interpolate_rgb = interpolate_rgb
 
 
 def read_hloc(path):
@@ -65,6 +85,7 @@ def load_rows(seq, method, per_query, loc):
 
 
 def main():
+    use_cam1_ground_truth()
     seqs = sorted(p.name for p in (EIN / "primary").iterdir())
     rows = []
     for s in seqs:
@@ -217,7 +238,7 @@ def figure(full, summ):
             ax.text(118, v, name, fontsize=5.5, va="center", ha="left", color="0.25")
     ax.set_xscale("log"); ax.set_xticks(L); ax.set_xticklabels([str(l) for l in L])
     ax.set_xlabel("trailing window length (ms)"); ax.set_ylabel("success at 10 cm / 5$^\\circ$ (%)")
-    ax.set_ylim(0, 102); ax.grid(alpha=0.3, lw=0.4); ax.legend(frameon=False, fontsize=6.5, loc="upper center", bbox_to_anchor=(0.5, -0.28), ncol=3,
+    ax.set_ylim(0, 102); ax.grid(alpha=0.3, lw=0.4); ax.legend(frameon=False, fontsize=6.5, loc="upper center", bbox_to_anchor=(0.5, -0.38), ncol=3,
               handlelength=1.5, columnspacing=1.0)
     fig.tight_layout(pad=0.3)
     fig.savefig(FIG / "einexus_window_sweep.pdf", bbox_inches="tight", pad_inches=0.02)

@@ -15,21 +15,22 @@
 \@writefile{toc}{\contentsline {section}{\numberline {2}\hskip -1em.~Related work}{1}{section.2}\protected@file@percent }
 \@writefile{toc}{\contentsline {paragraph}{Event-based localization.}{1}{section*.2}\protected@file@percent }
 \@writefile{toc}{\contentsline {paragraph}{Event representations.}{1}{section*.3}\protected@file@percent }
-\citation{hloc}
+\citation{hloc,superglue}
 \citation{netvlad}
 \citation{superpoint}
 \citation{lightglue}
 \citation{colmap}
 \citation{einexus}
 \citation{mvsec}
+\citation{ecd}
 \citation{hloc}
 \citation{netvlad}
 \citation{colmap}
 \citation{umeyama}
 \citation{eds}
-\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces The problem. The map stores RGB frames (left column); the event camera must be localized from its events, shown as an E2VID reconstruction, a count image and a time surface (centred 10\,ms window). Two queries of \texttt  {01\_peanuts\_light}: calm (top) and inside the 20--23\,s rotation burst (bottom). In the fast query, the RGB frame is blurred and the count image and time surface show thick, doubled edges. The time surface fails there (21\,cm, 6.1$^\circ $), whereas the count image (5.1\,cm), E2VID (3.9\,cm) and EI-Nexus t20 (3.8\,cm) succeed.}}{2}{figure.caption.1}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces The problem. The map stores RGB frames (left column); the event camera must be localized from its events, shown as an E2VID reconstruction, a count image and a time surface (centred 10\,ms window). Two queries of \texttt  {01\_peanuts\_light}: calm (top) and inside the 20--23\,s rotation burst (bottom). In the fast query, the RGB frame is blurred and the count image and time surface show thick, doubled edges. The time surface fails there (21\,cm, 6.1$^\circ $), whereas the count image (5.1\,cm), E2VID (3.9\,cm) and EI-Nexus t20 (3.9\,cm) succeed.}}{2}{figure.caption.1}\protected@file@percent }
 \providecommand*\caption@xref[2]{\@setref\relax\@undefined{#1}}
-\newlabel{fig:repr}{{1}{2}{The problem. The map stores RGB frames (left column); the event camera must be localized from its events, shown as an E2VID reconstruction, a count image and a time surface (centred 10\,ms window). Two queries of \seq {01\_peanuts\_light}: calm (top) and inside the 20--23\,s rotation burst (bottom). In the fast query, the RGB frame is blurred and the count image and time surface show thick, doubled edges. The time surface fails there (21\,cm, 6.1$^\circ $), whereas the count image (5.1\,cm), E2VID (3.9\,cm) and EI-Nexus t20 (3.8\,cm) succeed}{figure.caption.1}{}}
+\newlabel{fig:repr}{{1}{2}{The problem. The map stores RGB frames (left column); the event camera must be localized from its events, shown as an E2VID reconstruction, a count image and a time surface (centred 10\,ms window). Two queries of \seq {01\_peanuts\_light}: calm (top) and inside the 20--23\,s rotation burst (bottom). In the fast query, the RGB frame is blurred and the count image and time surface show thick, doubled edges. The time surface fails there (21\,cm, 6.1$^\circ $), whereas the count image (5.1\,cm), E2VID (3.9\,cm) and EI-Nexus t20 (3.9\,cm) succeed}{figure.caption.1}{}}
 \newlabel{fig:repr@cref}{{[figure][1][]1}{[1][1][]2}{}{}{}}
 \@writefile{toc}{\contentsline {paragraph}{Structure-based localization.}{2}{section*.4}\protected@file@percent }
 \@writefile{toc}{\contentsline {paragraph}{Event--image matching.}{2}{section*.5}\protected@file@percent }
@@ -38,7 +39,6 @@
 \newlabel{sec:map}{{3.1}{2}{\texorpdfstring {\hskip -1em.~}{}WP1: RGB map}{subsection.3.1}{}}
 \newlabel{sec:map@cref}{{[subsection][1][3]3.1}{[1][2][]2}{}{}{}}
 \@writefile{toc}{\contentsline {paragraph}{Event-camera ground truth.}{2}{section*.7}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Rotation offset.}{2}{section*.8}\protected@file@percent }
 \citation{e2vid}
 \citation{einexus}
 \citation{mvsec}
@@ -46,8 +46,9 @@
 \@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Pipeline. WP1 builds an SfM map from RGB reference frames and aligns it to the ground truth with the reference cameras only. For each query, every method retrieves 10 candidate map images with NetVLAD from its own query image and matches against them. WP2 turns the events into an image and matches it with SuperPoint/LightGlue; WP3 matches the voxel grid directly with EI-Nexus. PnP-RANSAC uses the best covisibility cluster (WP1/WP2) or all candidates (WP3). Shaded steps follow the same procedure for all methods.}}{3}{figure.caption.6}\protected@file@percent }
 \newlabel{fig:pipeline}{{2}{3}{Pipeline. WP1 builds an SfM map from RGB reference frames and aligns it to the ground truth with the reference cameras only. For each query, every method retrieves 10 candidate map images with NetVLAD from its own query image and matches against them. WP2 turns the events into an image and matches it with SuperPoint/LightGlue; WP3 matches the voxel grid directly with EI-Nexus. PnP-RANSAC uses the best covisibility cluster (WP1/WP2) or all candidates (WP3). Shaded steps follow the same procedure for all methods}{figure.caption.6}{}}
 \newlabel{fig:pipeline@cref}{{[figure][2][]2}{[1][2][]3}{}{}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {3.2}\hskip -1em.~WP2: event images}{3}{subsection.3.2}\protected@file@percent }
-\newlabel{sec:wp2}{{3.2}{3}{\texorpdfstring {\hskip -1em.~}{}WP2: event images}{subsection.3.2}{}}
+\@writefile{toc}{\contentsline {paragraph}{Rotation offset.}{3}{section*.8}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.2}\hskip -1em.~WP2: converting events into an image}{3}{subsection.3.2}\protected@file@percent }
+\newlabel{sec:wp2}{{3.2}{3}{\texorpdfstring {\hskip -1em.~}{}WP2: converting events into an image}{subsection.3.2}{}}
 \newlabel{sec:wp2@cref}{{[subsection][2][3]3.2}{[1][3][]3}{}{}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {3.3}\hskip -1em.~WP3: direct matching with EI-Nexus}{3}{subsection.3.3}\protected@file@percent }
 \newlabel{sec:wp3}{{3.3}{3}{\texorpdfstring {\hskip -1em.~}{}WP3: direct matching with EI-Nexus}{subsection.3.3}{}}
@@ -63,32 +64,31 @@
 \@writefile{toc}{\contentsline {paragraph}{Sequence properties.}{4}{section*.10}\protected@file@percent }
 \@writefile{toc}{\contentsline {paragraph}{Queries.}{4}{section*.12}\protected@file@percent }
 \@writefile{toc}{\contentsline {paragraph}{Metrics.}{4}{section*.13}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Implementation.}{4}{section*.14}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Map quality.}{4}{section*.14}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {4.2}\hskip -1em.~Main comparison}{4}{subsection.4.2}\protected@file@percent }
 \newlabel{sec:main}{{4.2}{4}{\texorpdfstring {\hskip -1em.~}{}Main comparison}{subsection.4.2}{}}
 \newlabel{sec:main@cref}{{[subsection][2][4]4.2}{[1][4][]4}{}{}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {4.3}\hskip -1em.~Ablation: event window length}{4}{subsection.4.3}\protected@file@percent }
 \newlabel{sec:window}{{4.3}{4}{\texorpdfstring {\hskip -1em.~}{}Ablation: event window length}{subsection.4.3}{}}
 \newlabel{sec:window@cref}{{[subsection][3][4]4.3}{[1][4][]4}{}{}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {4.4}\hskip -1em.~Runtime}{4}{subsection.4.4}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Measured properties of all EDS sequences: median brightness (0--255) and fraction of black pixels, SIFT keypoints per frame, gyroscope rate and GT speed (median/P95), event rate, fast parts (s from start). Thresholds: dark/bright: brightness $<$20/$>$100; low/high tex.: $<$250/$>$600 keypoints; fast rot.: rotation P95 $>$150$^\circ $/s; fast trans.: median speed $\geq $1\,m/s; trans.\ peaks: speed P95 $\geq $2\,m/s; sparse/dense ev.: $<$5/$>$15\,M/s; calm: rotation P95 $<$60$^\circ $/s and speed $<$0.6\,m/s; HDR by eye. $^*$Alignment gate fails.}}{5}{table.caption.11}\protected@file@percent }
-\newlabel{tab:profiles}{{1}{5}{Measured properties of all EDS sequences: median brightness (0--255) and fraction of black pixels, SIFT keypoints per frame, gyroscope rate and GT speed (median/P95), event rate, fast parts (s from start). Thresholds: dark/bright: brightness $<$20/$>$100; low/high tex.: $<$250/$>$600 keypoints; fast rot.: rotation P95 $>$150$^\circ $/s; fast trans.: median speed $\geq $1\,m/s; trans.\ peaks: speed P95 $\geq $2\,m/s; sparse/dense ev.: $<$5/$>$15\,M/s; calm: rotation P95 $<$60$^\circ $/s and speed $<$0.6\,m/s; HDR by eye. $^*$Alignment gate fails}{table.caption.11}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {5}\hskip -1em.~WP4: Robustness and discussion}{4}{section.5}\protected@file@percent }
+\newlabel{sec:wp4}{{5}{4}{\texorpdfstring {\hskip -1em.~}{}WP4: Robustness and discussion}{section.5}{}}
+\newlabel{sec:wp4@cref}{{[section][5][]5}{[1][4][]4}{}{}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Measured properties of all EDS sequences: median brightness (0--255) and fraction of black pixels, SIFT keypoints per frame, gyroscope rate and GT speed (median/P95), event rate, fast parts (s from start). Thresholds: dark/bright: brightness $<$20/$>$100; low/high tex.: $<$250/$>$600 keypoints; fast rot.: rotation P95 $>$150$^\circ $/s; fast trans.: median speed $\geq $1\,m/s; trans.\ peaks: speed P95 $\geq $2\,m/s; sparse/dense ev.: $<$5/$>$15\,M/s; calm: rotation P95 $<$60$^\circ $/s and speed $<$0.6\,m/s; HDR by eye. $^*$Map alignment check fails.}}{5}{table.caption.11}\protected@file@percent }
+\newlabel{tab:profiles}{{1}{5}{Measured properties of all EDS sequences: median brightness (0--255) and fraction of black pixels, SIFT keypoints per frame, gyroscope rate and GT speed (median/P95), event rate, fast parts (s from start). Thresholds: dark/bright: brightness $<$20/$>$100; low/high tex.: $<$250/$>$600 keypoints; fast rot.: rotation P95 $>$150$^\circ $/s; fast trans.: median speed $\geq $1\,m/s; trans.\ peaks: speed P95 $\geq $2\,m/s; sparse/dense ev.: $<$5/$>$15\,M/s; calm: rotation P95 $<$60$^\circ $/s and speed $<$0.6\,m/s; HDR by eye. $^*$Map alignment check fails}{table.caption.11}{}}
 \newlabel{tab:profiles@cref}{{[table][1][]1}{[1][4][]5}{}{}{}}
 \@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Aggregate over the 242 queries of the 11 full-GT sequences. Success at 10\,cm\,/\,5$^\circ $ with 95\,\% Wilson interval; successes on the 14 scorable queries of 04, 05 and 12; median errors and P90 rotation error; successes at a strict (2\,cm\,/\,1$^\circ $) and a loose (1\,m\,/\,10$^\circ $) threshold.}}{5}{table.caption.15}\protected@file@percent }
 \newlabel{tab:aggregate}{{2}{5}{Aggregate over the 242 queries of the 11 full-GT sequences. Success at 10\,cm\,/\,5$^\circ $ with 95\,\% Wilson interval; successes on the 14 scorable queries of 04, 05 and 12; median errors and P90 rotation error; successes at a strict (2\,cm\,/\,1$^\circ $) and a loose (1\,m\,/\,10$^\circ $) threshold}{table.caption.15}{}}
 \newlabel{tab:aggregate@cref}{{[table][2][]2}{[1][4][]5}{}{}{}}
-\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces Successes per sequence (of 22): EI-Nexus per window; RGB, E2VID and event images (c10). Bold: best EI-Nexus window; underlined: best event method, RGB excluded. Total over the 11 full-GT sequences; 10 and 15 fail the alignment gate.}}{5}{table.caption.17}\protected@file@percent }
-\newlabel{tab:einfull}{{3}{5}{Successes per sequence (of 22): EI-Nexus per window; RGB, E2VID and event images (c10). Bold: best EI-Nexus window; underlined: best event method, RGB excluded. Total over the 11 full-GT sequences; 10 and 15 fail the alignment gate}{table.caption.17}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces Successes per sequence (of 22): EI-Nexus per window; the other methods at c10. Bold: best EI-Nexus window; underlined: best event method, RGB excluded. Total over the 11 full-GT sequences; 10 and 15 fail the map alignment check.}}{5}{table.caption.17}\protected@file@percent }
+\newlabel{tab:einfull}{{3}{5}{Successes per sequence (of 22): EI-Nexus per window; the other methods at c10. Bold: best EI-Nexus window; underlined: best event method, RGB excluded. Total over the 11 full-GT sequences; 10 and 15 fail the map alignment check}{table.caption.17}{}}
 \newlabel{tab:einfull@cref}{{[table][3][]3}{[1][4][]5}{}{}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {5}\hskip -1em.~WP4: Robustness and discussion}{5}{section.5}\protected@file@percent }
-\newlabel{sec:wp4}{{5}{5}{\texorpdfstring {\hskip -1em.~}{}WP4: Robustness and discussion}{section.5}{}}
-\newlabel{sec:wp4@cref}{{[section][5][]5}{[1][5][]5}{}{}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {5.1}\hskip -1em.~Illumination}{5}{subsection.5.1}\protected@file@percent }
-\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Success (green) or failure (red) of every GT-valid query of all sequences, one row per method: RGB, E2VID and event images (c10) and EI-Nexus (c10 and t20). A triangle marks queries inside a fast part (Table~\ref {tab:profiles}). Failures cluster in time and are often shared between methods; on 13, every event method fails often.}}{6}{figure.caption.16}\protected@file@percent }
-\newlabel{fig:matrix}{{3}{6}{Success (green) or failure (red) of every GT-valid query of all sequences, one row per method: RGB, E2VID and event images (c10) and EI-Nexus (c10 and t20). A triangle marks queries inside a fast part (Table~\ref {tab:profiles}). Failures cluster in time and are often shared between methods; on 13, every event method fails often}{figure.caption.16}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Success (green) or failure (red) of every GT-valid query of all sequences, one row per method: RGB, E2VID, count image and time surface (c10) and EI-Nexus (c10 and t20). A triangle marks queries inside a fast part (Table~\ref {tab:profiles}). Failures cluster in time and are often shared between methods; on 13, every event method fails often.}}{6}{figure.caption.16}\protected@file@percent }
+\newlabel{fig:matrix}{{3}{6}{Success (green) or failure (red) of every GT-valid query of all sequences, one row per method: RGB, E2VID, count image and time surface (c10) and EI-Nexus (c10 and t20). A triangle marks queries inside a fast part (Table~\ref {tab:profiles}). Failures cluster in time and are often shared between methods; on 13, every event method fails often}{figure.caption.16}{}}
 \newlabel{fig:matrix@cref}{{[figure][3][]3}{[1][4][]6}{}{}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces EI-Nexus success against trailing window length over the 11 full-GT sequences (242 queries, 95\,\% Wilson band); grey: single sequences (22 queries each). Red: the centred 10\,ms window. Dotted: RGB, E2VID and event images (c10) on the same queries.}}{6}{figure.caption.18}\protected@file@percent }
-\newlabel{fig:sweep}{{4}{6}{EI-Nexus success against trailing window length over the 11 full-GT sequences (242 queries, 95\,\% Wilson band); grey: single sequences (22 queries each). Red: the centred 10\,ms window. Dotted: RGB, E2VID and event images (c10) on the same queries}{figure.caption.18}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces EI-Nexus success against trailing window length over the 11 full-GT sequences (242 queries, 95\,\% Wilson band); grey: single sequences (22 queries each). Red: the centred 10\,ms window. Dotted: RGB, E2VID, count images and time surfaces (TS), all c10, on the same queries.}}{6}{figure.caption.18}\protected@file@percent }
+\newlabel{fig:sweep}{{4}{6}{EI-Nexus success against trailing window length over the 11 full-GT sequences (242 queries, 95\,\% Wilson band); grey: single sequences (22 queries each). Red: the centred 10\,ms window. Dotted: RGB, E2VID, count images and time surfaces (TS), all c10, on the same queries}{figure.caption.18}{}}
 \newlabel{fig:sweep@cref}{{[figure][4][]4}{[1][4][]6}{}{}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {5.2}\hskip -1em.~Motion speed}{6}{subsection.5.2}\protected@file@percent }
 \newlabel{sec:speed}{{5.2}{6}{\texorpdfstring {\hskip -1em.~}{}Motion speed}{subsection.5.2}{}}
@@ -98,7 +98,6 @@
 \bibstyle{ieeenat_fullname}
 \bibdata{references}
 \bibcite{netvlad}{{1}{2016}{{Arandjelovi{\'c} et~al.}}{{Arandjelovi{\'c}, Gronat, Torii, Pajdla, and Sivic}}}
-\bibcite{bryner2019}{{2}{2019}{{Bryner et~al.}}{{Bryner, Gallego, Rebecq, and Scaramuzza}}}
 \@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Success with 95\,\% Wilson intervals over all sequences. Left: the light (01, 02, 06) vs.\ dark or HDR (00, 03, 07) sequences of the same scenes, 66 queries each. Right: calm vs.\ fast-rotation queries.}}{7}{figure.caption.19}\protected@file@percent }
 \newlabel{fig:robust}{{5}{7}{Success with 95\,\% Wilson intervals over all sequences. Left: the light (01, 02, 06) vs.\ dark or HDR (00, 03, 07) sequences of the same scenes, 66 queries each. Right: calm vs.\ fast-rotation queries}{figure.caption.19}{}}
 \newlabel{fig:robust@cref}{{[figure][5][]5}{[1][4][]7}{}{}{}}
@@ -109,16 +108,19 @@
 \@writefile{toc}{\contentsline {paragraph}{Limitations.}{7}{section*.21}\protected@file@percent }
 \@writefile{toc}{\contentsline {paragraph}{Future work.}{7}{section*.22}\protected@file@percent }
 \@writefile{toc}{\contentsline {paragraph}{Acknowledgments.}{7}{section*.23}\protected@file@percent }
+\bibcite{bryner2019}{{2}{2019}{{Bryner et~al.}}{{Bryner, Gallego, Rebecq, and Scaramuzza}}}
 \bibcite{superpoint}{{3}{2018}{{DeTone et~al.}}{{DeTone, Malisiewicz, and Rabinovich}}}
 \bibcite{gallego2022survey}{{4}{2022}{{Gallego et~al.}}{{Gallego, Delbr{\"u}ck, Orchard, Bartolozzi, Taba, Censi, Leutenegger, Davison, Conradt, Daniilidis, and Scaramuzza}}}
 \bibcite{eds}{{5}{2022}{{Hidalgo-Carri{\'o} et~al.}}{{Hidalgo-Carri{\'o}, Gallego, and Scaramuzza}}}
 \bibcite{kim2025privacy}{{6}{2025}{{Kim et~al.}}{{Kim, Kim, Zahreddine, Welge, Krishnan, Ma, and Wang}}}
 \bibcite{hots}{{7}{2017}{{Lagorce et~al.}}{{Lagorce, Orchard, Galluppi, Shi, and Benosman}}}
 \bibcite{lightglue}{{8}{2023}{{Lindenberger et~al.}}{{Lindenberger, Sarlin, and Pollefeys}}}
-\bibcite{e2vid}{{9}{2019}{{Rebecq et~al.}}{{Rebecq, Ranftl, Koltun, and Scaramuzza}}}
-\bibcite{hloc}{{10}{2019}{{Sarlin et~al.}}{{Sarlin, Cadena, Siegwart, and Dymczyk}}}
-\bibcite{colmap}{{11}{2016}{{Sch{\"o}nberger and Frahm}}{{}}}
-\bibcite{umeyama}{{12}{1991}{{Umeyama}}{{}}}
-\bibcite{einexus}{{13}{2025}{{Yi et~al.}}{{Yi, Shi, Jiang, Yang, Wang, Gu, Zhang, and Wang}}}
-\bibcite{mvsec}{{14}{2018}{{Zhu et~al.}}{{Zhu, Thakur, {\"O}zaslan, Pfrommer, Kumar, and Daniilidis}}}
+\bibcite{ecd}{{9}{2017}{{Mueggler et~al.}}{{Mueggler, Rebecq, Gallego, Delbruck, and Scaramuzza}}}
+\bibcite{e2vid}{{10}{2021}{{Rebecq et~al.}}{{Rebecq, Ranftl, Koltun, and Scaramuzza}}}
+\bibcite{hloc}{{11}{2019}{{Sarlin et~al.}}{{Sarlin, Cadena, Siegwart, and Dymczyk}}}
+\bibcite{superglue}{{12}{2020}{{Sarlin et~al.}}{{Sarlin, DeTone, Malisiewicz, and Rabinovich}}}
+\bibcite{colmap}{{13}{2016}{{Sch{\"o}nberger and Frahm}}{{}}}
+\bibcite{umeyama}{{14}{1991}{{Umeyama}}{{}}}
+\bibcite{einexus}{{15}{2025}{{Yi et~al.}}{{Yi, Shi, Jiang, Yang, Wang, Gu, Zhang, and Wang}}}
+\bibcite{mvsec}{{16}{2018}{{Zhu et~al.}}{{Zhu, Thakur, {\"O}zaslan, Pfrommer, Kumar, and Daniilidis}}}
 \gdef \@abspage@last{8}
