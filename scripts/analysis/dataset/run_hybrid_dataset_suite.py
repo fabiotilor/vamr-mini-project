@@ -665,6 +665,7 @@ def generate_hybrid_config(sequence: str, baseline: dict, output: Path,
             "data_root": str(data_root.resolve()), "output_root": str(output.resolve()),
             "camera_calibration_zip": str(CALIBRATION.resolve()),
             "query_count": 22, "map_stride": 5, "event_window_ms": 10,
+            "event_window_alignment": "trailing",
             "time_surface_tau_ms": 5, "ransac_threshold_px": 12,
             "ransac_seed": 42, "mapper_seed": 42,
             "success_position_m": 0.1, "success_rotation_deg": 5.0,
@@ -694,6 +695,7 @@ def generate_hybrid_config(sequence: str, baseline: dict, output: Path,
             "query_count": 22,
             "map_stride": 5,
             "event_window_ms": 10,
+            "event_window_alignment": "trailing",
             "time_surface_tau_ms": 5,
             "ransac_threshold_px": 12,
             "ransac_seed": 42,
@@ -724,6 +726,7 @@ def generate_hybrid_config(sequence: str, baseline: dict, output: Path,
         }
     metadata = read_json(base_root / "run_metadata.json", {})
     cfg = dict(metadata["config"])
+    cfg.setdefault("event_window_alignment", "trailing")
     cfg.update({"output_root": str(output.resolve()),
         "reuse_prepared_from": str(base_root.resolve()),
         "reuse_prepared_audit_output": str(audit_path.resolve()),

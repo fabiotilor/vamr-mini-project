@@ -53,6 +53,53 @@ from hloc.utils.io import find_pair
 WIDTH, HEIGHT = 640, 480
 WINDOW_US = 10_000
 TAU_US = 5_000
+
+
+def event_window_bounds(timestamp_us: int, duration_ms: float, alignment: str) -> tuple[int, int]:
+    """Return a half-open event interval; centered remains the historical default."""
+    duration_us = int(round(float(duration_ms) * 1000))
+    if duration_us <= 0:
+        raise ValueError("event window duration must be positive")
+    if alignment == "trailing":
+        return int(timestamp_us) - duration_us, int(timestamp_us)
+    if alignment == "centered":
+        left = duration_us // 2
+        return int(timestamp_us) - left, int(timestamp_us) + duration_us - left
+    raise ValueError("event_window_alignment must be 'centered' or 'trailing'")
+
+
+def normalize_event_window_config(config: dict) -> dict:
+    """Apply current defaults while retaining explicit historical centered runs."""
+    config.setdefault("event_window_alignment", "trailing")
+    config.setdefault("event_window_ms", 10)
+    if config["event_window_alignment"] not in ("centered", "trailing"):
+        raise ValueError("event_window_alignment must be 'centered' or 'trailing'")
+    if float(config["event_window_ms"]) <= 0:
+        raise ValueError("event_window_ms must be positive")
+    return config
+
+
+def apply_query_window_metadata(prepared: dict, config: dict) -> dict:
+    """Update temporal bounds without changing the prepared query selection."""
+    alignment = config.get("event_window_alignment", "trailing")
+    duration_ms = config.get("event_window_ms", 10)
+    for query in prepared.get("query_windows", []):
+        start, end = event_window_bounds(int(query["timestamp_us"]), duration_ms, alignment)
+        query["window_start_us"] = start
+        query["window_end_us_exclusive"] = end
+        query["window_alignment"] = alignment
+        query["window_duration_ms"] = duration_ms
+    prepared["window_alignment"] = alignment
+    prepared["window_duration_ms"] = duration_ms
+    return prepared
+
+
+def saved_window_alignment(config: dict) -> str:
+    """Legacy run metadata predates the field and therefore means centered."""
+    alignment = config.get("event_window_alignment", "centered")
+    if alignment not in ("centered", "trailing"):
+        raise ValueError(f"Unsupported saved event window alignment: {alignment!r}")
+    return alignment
 # The known pre-fix runner revision used by the active dataset batch. Resume
 # compatibility is limited to the exact optional GT alignment error and an
 # independently validated saved map; arbitrary code changes use a fresh root.
@@ -1372,6 +1419,7 @@ def _load_config(path: Path) -> tuple[dict, Path, Path, str]:
     config = json.loads(path.read_text())
     if config.get("schema_version") != 1:
         raise ValueError("Unsupported config schema_version")
+    normalize_event_window_config(config)
     config.setdefault("released_ground_truth_frame", "rgb_cam0")
     config.setdefault("ground_truth_max_gap_factor", 3.0)
     if config["released_ground_truth_frame"] not in ("rgb_cam0", "event_cam1"):
@@ -1400,8 +1448,9 @@ def _load_config(path: Path) -> tuple[dict, Path, Path, str]:
 
 def _initialize_run(config_path: Path, config: dict, data_root: Path,
                     out: Path, fingerprint: str) -> None:
-    if int(config.get("event_window_ms", 10)) != 10 or int(config.get("time_surface_tau_ms", 5)) != 5:
-        raise ValueError("This validated baseline fixes the event window at 10 ms and time-surface tau at 5 ms")
+    normalize_event_window_config(config)
+    if float(config.get("event_window_ms", 10)) <= 0 or float(config.get("time_surface_tau_ms", 5)) <= 0:
+        raise ValueError("event_window_ms and time_surface_tau_ms must be positive")
     if int(config.get("ransac_threshold_px", 12)) != 12:
         raise ValueError("This pilot fixes the HLoc/PyCOLMAP RANSAC threshold at 12 px")
     if int(config.get("map_stride", 0)) < 1 or int(config.get("query_count", 0)) < 3:
@@ -1618,11 +1667,14 @@ def _prepare_from_legacy_matched_lists(config: dict, data: Path, out: Path,
     query_windows = []
     for name, frame in zip(query_names, qframes):
         timestamp = int(rgb_ts[frame])
-        start, end = timestamp - WINDOW_US // 2, timestamp + WINDOW_US // 2
+        start, end = event_window_bounds(timestamp, config.get("event_window_ms", 10),
+                                         config.get("event_window_alignment", "trailing"))
         if timestamp < int(gt_ts[0]) or timestamp > int(gt_ts[-1]) or start < event_start or end - 1 > event_last:
             raise ValueError(f"Legacy query {name} lacks complete GT/event-window support")
         query_windows.append({"frame": frame, "query": name, "timestamp_us": timestamp,
-            "window_start_us": start, "window_end_us_exclusive": end})
+            "window_start_us": start, "window_end_us_exclusive": end,
+            "window_alignment": config.get("event_window_alignment", "trailing"),
+            "window_duration_ms": config.get("event_window_ms", 10)})
     source_integrity = {"camera_calibration_sha256": _sha256(calibration_zip),
         "events_h5_bytes": (data / "events.h5").stat().st_size,
         "rgb_timestamps_sha256": _sha256(data / "images_timestamps.txt"),
@@ -1637,6 +1689,8 @@ def _prepare_from_legacy_matched_lists(config: dict, data: Path, out: Path,
             "query_list_sha256": _sha256(query_list_path), "reference_list": str(reference_list_path),
             "reference_list_sha256": _sha256(reference_list_path)},
         "hand_eye_policy": "never reapply; official calibration README says released GT already includes site-specific hand-eye",
+        "window_alignment": config.get("event_window_alignment", "trailing"),
+        "event_window_ms": config.get("event_window_ms", 10),
         "released_ground_truth_frame_assumption": config.get("released_ground_truth_frame", "rgb_cam0"),
         "target_pose_frame": "event_cam1",
         "split": {"protocol": "imported exact legacy matched WP1/WP2 query and common-map reference lists",
@@ -1695,8 +1749,10 @@ def _prepare(config: dict, data: Path, out: Path, fingerprint: str) -> None:
                                         "reference_selection.csv", "camera_calibration_resolved.json"), target_files):
             shutil.copy2(reusable_root / source_name, target)
         prepared_reused = json.loads(target_files[0].read_text())
+        prepared_reused = apply_query_window_metadata(prepared_reused, config)
         prepared_reused["config_sha256"] = fingerprint
         _write_json(target_files[0], prepared_reused)
+        _write_csv(out / "query_selection.csv", prepared_reused["query_windows"])
         _verify_prepare_sources(config, data, out)
         _mark_stage(out, "prepare", fingerprint, target_files,
                     {"reused_from_audited_run": str(reusable_root),
@@ -1737,14 +1793,20 @@ def _prepare(config: dict, data: Path, out: Path, fingerprint: str) -> None:
     ref_names = [f"frame_{i:010d}.png" for i in ref_frames]
     if set(query_names) & set(ref_names):
         raise AssertionError("Query/map image leakage in deterministic split")
-    windows = [{"frame": i, "query": f"frame_{i:010d}.png", "timestamp_us": int(rgb_ts[i]),
-                "window_start_us": int(rgb_ts[i]) - WINDOW_US // 2,
-                "window_end_us_exclusive": int(rgb_ts[i]) + WINDOW_US // 2}
-               for i in query_frames]
+    windows = []
+    for i in query_frames:
+        start, end = event_window_bounds(int(rgb_ts[i]), config.get("event_window_ms", 10),
+                                         config.get("event_window_alignment", "trailing"))
+        windows.append({"frame": i, "query": f"frame_{i:010d}.png", "timestamp_us": int(rgb_ts[i]),
+            "window_start_us": start, "window_end_us_exclusive": end,
+            "window_alignment": config.get("event_window_alignment", "trailing"),
+            "window_duration_ms": config.get("event_window_ms", 10)})
     metadata = {
         "sequence": config["sequence"], "config_sha256": fingerprint,
         "archive_data_root": str(data), "rgb_images": len(rgb_ts), "rgb_timestamp_range_us": [int(rgb_ts[0]), int(rgb_ts[-1])],
         "event_count": n_events, "event_timestamp_range_us": [event_start, event_last],
+        "window_alignment": config.get("event_window_alignment", "trailing"),
+        "event_window_ms": config.get("event_window_ms", 10),
         "groundtruth_count": len(gt_ts), "groundtruth_timestamp_range_us": [int(gt_ts[0]), int(gt_ts[-1])],
         "gt_covered_rgb_frames": len(gt_frames), "event_window_eligible_frames": len(event_frames),
         "camera_calibration": calibration,
@@ -2627,7 +2689,8 @@ def _make_event_images(config: dict, data: Path, out: Path, fingerprint: str) ->
         for q in prepared["query_windows"]:
             query_started = time.perf_counter()
             frame, t = int(q["frame"]), int(rgb_ts[int(q["frame"])])
-            start, end = t - WINDOW_US // 2, t + WINDOW_US // 2
+            start, end = event_window_bounds(t, config.get("event_window_ms", 10),
+                                             config.get("event_window_alignment", "centered"))
             lo, hi = _lower_bound(h5["t"], start), _lower_bound(h5["t"], end)
             ts = np.asarray(h5["t"][lo:hi], dtype=np.int64)
             x = np.asarray(h5["x"][lo:hi], dtype=np.int64)
@@ -2645,7 +2708,11 @@ def _make_event_images(config: dict, data: Path, out: Path, fingerprint: str) ->
             np.maximum.at(last, (y, x), ts)
             surface = np.zeros((HEIGHT, WIDTH), dtype=np.uint8)
             active = last >= 0
-            surface[active] = (np.exp(-(end - last[active]).astype(np.float32) / TAU_US) * 255).astype(np.uint8)
+            tau_us = int(round(float(config.get("time_surface_tau_ms", 5)) * 1000))
+            # Keep the historical centered convention's old decay reference
+            # (exclusive window end). New trailing windows decay to query time.
+            decay_reference = (t if config.get("event_window_alignment", "centered") == "trailing" else end)
+            surface[active] = (np.exp(-(decay_reference - last[active]).astype(np.float32) / tau_us) * 255).astype(np.uint8)
             for method, image, name in (("count", count_img, f"count_{frame:04d}.png"),
                                         ("time_surface", surface, f"time_{frame:04d}.png")):
                 Image.fromarray(image, mode="L").save(dirs[method] / name)
@@ -2660,9 +2727,14 @@ def _make_event_images(config: dict, data: Path, out: Path, fingerprint: str) ->
         _write_csv(csv_path, rows[method]); outputs.append(csv_path)
     elapsed = time.perf_counter() - start_total
     meta = out / "representations" / "event_image_metadata.json"
-    _write_json(meta, {"window_ms": 10, "interval": "[t-5000us,t+5000us)",
+    duration_ms = config.get("event_window_ms", 10)
+    alignment = config.get("event_window_alignment", "centered")
+    _write_json(meta, {"window_ms": duration_ms, "alignment": alignment,
+                       "interval": "[t-duration,t)" if alignment == "trailing" else "[t-duration/2,t+duration/2)",
                        "count": "combined polarity; sqrt(count/max(p99.5(nonzero),1)); clipped uint8",
-                       "time_surface": "latest event; exp(-(exclusive_window_end-latest)/5000us); tau=5ms",
+                       "time_surface": ("latest event; exp(-(query_timestamp-latest)/tau); tau_ms from configuration"
+                           if alignment == "trailing" else
+                           "historical centered convention: exp(-(exclusive_window_end-latest)/tau); tau_ms from configuration"),
                        "total_generation_seconds": elapsed})
     outputs.extend(dirs[m] / row["feature_image"] for m in rows for row in rows[m])
     outputs.append(meta)
@@ -2715,7 +2787,9 @@ def _e2vid_images(config: dict, data: Path, out: Path, fingerprint: str) -> None
                     outputs.extend([image_path, query_state])
                     print(f"E2VID frame {frame}: verified reconstruction; skipped")
                     continue
-            target_start, target_end = timestamp - WINDOW_US // 2, timestamp + WINDOW_US // 2
+            target_start, target_end = event_window_bounds(
+                timestamp, config.get("event_window_ms", 10),
+                config.get("event_window_alignment", "centered"))
             context_start = max(source_start, target_start - int(config.get("e2vid_warmup_ms", 1000)) * 1000)
             state = None
             event_count = warmup_count = 0
@@ -2892,6 +2966,8 @@ def _localize_method(config: dict, method: str, image_dir: Path, query_names: li
         if returned and pose_line:
             final_pose_lines.append(pose_line)
         row = {"method": method, "query_image": query, "frame": frame, "feature_count": feature_count,
+               "window_alignment": config.get("event_window_alignment", "centered") if method != "WP1_RGB" else "not_applicable",
+               "window_duration_ms": config.get("event_window_ms", 10) if method != "WP1_RGB" else "",
                "raw_lightglue_matches": raw_matches, "cluster_3d_correspondences": cluster_correspondences,
                "pnp_candidates": len(inlier_mask), "pnp_inliers": inliers,
                "inlier_ratio": inliers / len(inlier_mask) if len(inlier_mask) else "",
@@ -3235,6 +3311,10 @@ def _evaluate(config: dict, data: Path, out: Path, fingerprint: str,
                          "timestamp_us": int(query_meta[f]["timestamp_us"]),
                          "window_start_us": int(query_meta[f]["window_start_us"]),
                          "window_end_us_exclusive": int(query_meta[f]["window_end_us_exclusive"]),
+                         "window_alignment": ("not_applicable" if method == "WP1_RGB" else
+                            query_meta[f].get("window_alignment", saved_window_alignment(config))),
+                         "window_duration_ms": "" if method == "WP1_RGB" else
+                            query_meta[f].get("window_duration_ms", config.get("event_window_ms", 10)),
                          "event_count": rep.get("event_count", rep.get("target_event_count", "")),
                          "representation_seconds": representation_seconds if method != "WP1_RGB" else "",
                          "runtime_seconds": base_runtime + representation_seconds,
@@ -3412,6 +3492,8 @@ def main() -> None:
             if key in saved_config and str(Path(saved_config[key]).resolve()) != str(Path(config[key]).resolve()):
                 raise RuntimeError(f"Post-hoc evaluation config mismatch for {key}")
         saved_config.setdefault("released_ground_truth_frame", "rgb_cam0")
+        saved_config.setdefault("event_window_alignment", "centered")
+        saved_config.setdefault("event_window_ms", 10)
         config.update(saved_config)
         fingerprint = saved["config_sha256"]
     else:
