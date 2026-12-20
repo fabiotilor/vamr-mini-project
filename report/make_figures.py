@@ -40,22 +40,23 @@ print("wrote", OUT / "window_sweep.pdf")
 
 
 # ---------------------------------------------------------------------------
-# Representations: the exact query images run4 localized (saved by the
-# pipeline), for a calm and a fast query of 01_peanuts_light, next to the RGB
-# frame. Needs data/01_peanuts_light/images and data/own_run4 (not in git).
+# Representations: the exact query images of the harmonized sweep, each at the
+# best window of its method, for a calm and a fast query of 01_peanuts_light,
+# next to the RGB frame. Needs data/01_peanuts_light/images and
+# data/wp2_sweep_00_15 (not in git).
 # The other figures (error_cdf, diagnostics_success_vs_failure,
 # query_success_matrix, wp3_event_count_vs_error) are copied from
 # data/wp4_own_half/ (made by wp4_own_half.py).
 DATA = Path(__file__).resolve().parents[1] / "data"
-REPR = DATA / "own_run4/runs/01_peanuts_light/hybrid_auto_v1/representations"
+REPR = DATA / "wp2_sweep_00_15/sequences/01_peanuts_light/representations/01_peanuts_light"
 RGB = DATA / "01_peanuts_light/images"
 
 if REPR.exists() and RGB.exists():
     rows = {"calm, frame 514": 514, "fast, frame 1713": 1713}
     cols = [("RGB frame", lambda f: RGB / f"frame_{f:010d}.png"),
-            ("E2VID", lambda f: REPR / "e2vid" / f"e2vid_{f:04d}.png"),
-            ("Count image", lambda f: REPR / "count" / f"count_{f:04d}.png"),
-            ("Time surface", lambda f: REPR / "time_surface" / f"time_{f:04d}.png")]
+            ("E2VID (5 ms)", lambda f: REPR / "trailing_5ms/e2vid" / f"frame_{f:010d}.png"),
+            ("Count image (20 ms)", lambda f: REPR / "trailing_20ms/count" / f"frame_{f:010d}.png"),
+            ("Time surface (10 ms)", lambda f: REPR / "trailing_10ms/time_surface" / f"frame_{f:010d}.png")]
     fig, axes = plt.subplots(2, 4, figsize=(7.0, 2.75))
     for r, (label, fr) in enumerate(rows.items()):
         for c, (title, path) in enumerate(cols):
@@ -71,5 +72,5 @@ if REPR.exists() and RGB.exists():
     fig.savefig(OUT / "representations.pdf", dpi=200)
     print("wrote", OUT / "representations.pdf")
 else:
-    print("skipped representations.pdf: run4 representations or RGB images missing")
+    print("skipped representations.pdf: sweep representations or RGB images missing")
 

@@ -1,9 +1,9 @@
-"""All-sequence figures: final WP1/WP2 run (run5) + EI-Nexus (original protocol), same query frames.
+"""All-sequence figures: harmonized WP1/WP2 sweep + EI-Nexus on the same maps and queries.
 
-Inputs:  out/run5_queries.csv          (compact export of Fabio's run5 absolute_per_query_results.csv)
-         out/einexus_full_queries.csv  (einexus_full_evaluate.py)
+Inputs:  out/wp2_sweep_queries.csv, out/einexus_full_queries.csv (read by allseq_stats.load)
          docs/eds_sequence_profiles.csv (fast windows)
-Outputs: figures/allseq_success_matrix.pdf, figures/allseq_robustness.pdf
+Outputs: figures/allseq_success_matrix.pdf, figures/allseq_robustness.pdf, figures/allseq_window_sweep.pdf
+Run from the repo root.
 """
 from pathlib import Path
 
@@ -13,26 +13,22 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
+import allseq_stats
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-OUT, FIG = HERE / "out", HERE.parent / "figures"
+FIG = HERE.parent / "figures"
 plt.rcParams.update({"font.size": 8, "font.family": "serif"})
 
-R5 = {"WP1_RGB": "RGB", "WP2_E2VID": "E2VID c10", "WP2_count": "Count c10", "WP2_time_surface": "Time surface c10"}
-EI = {"EI-Nexus c10ms": "EI-Nexus c10", "EI-Nexus t20ms": "EI-Nexus t20"}
-ORDER = list(R5.values()) + list(EI.values())
+# each method at its best trailing window
+MAIN = {"RGB": "RGB", "E2VID t5": "E2VID t5", "Count t20": "Count t20", "TS t10": "Time surface t10", "EI t20": "EI-Nexus t20"}
+ORDER = list(MAIN.values())
 
 
 def load():
-    r = pd.read_csv(OUT / "run5_queries.csv")
-    r = r[r.groundtruth_valid.astype(bool)]
-    r = pd.DataFrame({"sequence": r.sequence, "frame": r.frame.astype(int), "timestamp_us": r.timestamp_us,
-                      "label": r.method.map(R5), "ok": r.success_0p10m_5deg.astype(bool)})
-    e = pd.read_csv(OUT / "einexus_full_queries.csv")
-    e = e[e.gt_valid.astype(bool) & e.label.isin(EI)]
-    e = pd.DataFrame({"sequence": e.sequence, "frame": e.frame.astype(int), "timestamp_us": e.timestamp_us,
-                      "label": e.label.map(EI), "ok": e.success_corr.astype(bool)})
-    d = pd.concat([r, e], ignore_index=True)
+    d = allseq_stats.load()
+    d = d[d.label.isin(MAIN)].copy()
+    d["label"] = d.label.map(MAIN)
     prof = pd.read_csv(ROOT / "docs/eds_sequence_profiles.csv").set_index("sequence").fast_windows_s.fillna("")
     t0 = {s: int(np.loadtxt(ROOT / "data/gt_only" / s / "images_timestamps.txt", dtype=np.int64)[0])
           for s in d.sequence.unique()}
@@ -55,7 +51,7 @@ def matrix(d):
     cols = d[d.label == "RGB"][["sequence", "frame", "fast"]].sort_values(["sequence", "frame"]).reset_index(drop=True)
     piv = d.pivot_table(index=["sequence", "frame"], columns="label", values="ok", aggfunc="first")
     M = np.array([[piv.loc[(r.sequence, r.frame), lab] for r in cols.itertuples()] for lab in ORDER], float)
-    fig, ax = plt.subplots(figsize=(7.0, 1.4))
+    fig, ax = plt.subplots(figsize=(7.0, 1.25))
     ax.imshow(M, cmap=matplotlib.colors.ListedColormap(["#d73027", "#1a9850"]), aspect="auto", interpolation="none")
     ax.set_yticks(range(len(ORDER)), ORDER)
     for b in np.flatnonzero(cols.sequence.values[1:] != cols.sequence.values[:-1]) + 0.5:
@@ -73,8 +69,8 @@ def matrix(d):
 
 
 def robustness(d):
-    short = {"RGB": "RGB", "E2VID c10": "E2VID", "Count c10": "Count", "Time surface c10": "TS",
-             "EI-Nexus c10": "EI c10", "EI-Nexus t20": "EI t20"}
+    short = {"RGB": "RGB", "E2VID t5": "E2VID t5", "Count t20": "Count t20", "Time surface t10": "TS t10",
+             "EI-Nexus t20": "EI t20"}
     light = ["01_peanuts_light", "02_rocket_earth_light", "06_ziggy_and_fuzz"]
     dark = ["00_peanuts_dark", "03_rocket_earth_dark", "07_ziggy_and_fuzz_hdr"]
     panels = [("Illumination, same scenes (66 queries each)",
@@ -104,8 +100,36 @@ def robustness(d):
     fig.savefig(FIG / "allseq_robustness.pdf")
 
 
+def sweep():
+    """Success against trailing window length, all event methods, 11 full-GT sequences."""
+    d = allseq_stats.load()
+    d = d[d.full]
+    W = allseq_stats.W
+    style = {"E2VID": ("E2VID", "#1b7837", "o"), "EI": ("EI-Nexus", "#2166ac", "s"),
+             "Count": ("count image", "#b2182b", "^"), "TS": ("time surface", "#e08214", "D")}
+    fig, ax = plt.subplots(figsize=(3.3, 1.9))
+    ax.axhline(100 * d[d.label == "RGB"].ok.mean(), color="0.35", ls=":", lw=1, label="RGB (no window)")
+    for m, (name, col, mk) in style.items():
+        kn = [(int(g.ok.sum()), len(g)) for g in (d[d.label == f"{m} t{w}"] for w in W)]
+        y = np.array([100 * k / n for k, n in kn])
+        lo, hi = 100 * np.array([wilson(k, n) for k, n in kn]).T
+        ax.fill_between(W, lo, hi, color=col, alpha=0.13, lw=0)
+        ax.plot(W, y, marker=mk, color=col, lw=1.3, ms=3, label=name)
+        i = W.index(int(allseq_stats.BEST[m].split(" t")[1]))
+        ax.plot(W[i], y[i], marker=mk, color=col, ms=6, mfc="none", mew=1)
+    ax.set_xscale("log"); ax.set_xticks(W, [str(w) for w in W]); ax.minorticks_off()
+    ax.set_xlabel("trailing window length (ms)"); ax.set_ylabel("success (%)")
+    ax.set_ylim(25, 103); ax.grid(alpha=0.3, lw=0.4)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    ax.legend(frameon=False, fontsize=6.5, loc="upper center", bbox_to_anchor=(0.45, -0.36), ncol=3, handlelength=1.6, columnspacing=1.0)
+    fig.tight_layout(pad=0.3)
+    fig.savefig(FIG / "allseq_window_sweep.pdf", bbox_inches="tight", pad_inches=0.02)
+
+
 if __name__ == "__main__":
     d = load()
     matrix(d)
     robustness(d)
+    sweep()
     print("written")

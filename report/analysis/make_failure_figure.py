@@ -1,10 +1,10 @@
-"""Failure examples for report.tex (all-sequence data: final WP1/WP2 run "run5" + EI-Nexus run).
+"""Failure examples for report.tex (harmonized sweep + EI-Nexus, each method at its best trailing window).
 
-Row 1: retrieval miss on 01/343 -- none of the 10 candidates that NetVLAD retrieves from the c10 count
-image (EI-Nexus c10 retrieval_pairs.txt, the same retrieval as the run5 count image) is within 5 frames.
-Row 2: sparse events on 05/537 (9.3k events in the centred 10 ms window).
-Event images are the run4 c10 images, which use the same formulas as run5.
+Row 1: retrieval miss on 01/257 -- none of the 10 candidates of the t20 count image is within 5 frames.
+Row 2: sparse events on 05/10737.
+Event images are the exact query images of the sweep (data/wp2_sweep_00_15/sequences, not in git). Run from the repo root.
 """
+import sys
 from pathlib import Path
 
 import matplotlib
@@ -15,55 +15,55 @@ import pandas as pd
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import allseq_stats  # noqa: E402
+
 FIG = ROOT / "report/figures"
-RUNS = ROOT / "data/own_run4/runs"
 I01 = ROOT / "data/01_peanuts_light/images"
-OUT = Path(__file__).resolve().parent / "out"
-_r = pd.read_csv(OUT / "run5_queries.csv")
-_r = pd.DataFrame({"sequence": _r.sequence, "frame": _r.frame, "pos_err_m": _r.position_error_m,
-                   "rot_err_corr": _r.rotation_error_deg, "success_corr": _r.success_0p10m_5deg,
-                   "label": _r.method.map({"WP1_RGB": "RGB", "WP2_E2VID": "E2VID c10", "WP2_count": "Count c10",
-                                           "WP2_time_surface": "Time surface c10"})})
-d = _r.dropna(subset=["frame"])
-d["frame"] = d.frame.astype(int)
-TOP1 = open(ROOT / "results/wp3_einexus_00_15/primary/01_peanuts_light/c10ms/retrieval_pairs.txt").read()
-TOP1 = int([l for l in TOP1.splitlines() if l.startswith("count_0000000343")][0].split()[1].split("_")[-1].split(".")[0])
+d = allseq_stats.load()
+q = pd.read_csv(allseq_stats.O / "wp2_sweep_queries.csv")
+S1, F1, S5, F5 = "01_peanuts_light", 257, "05_rpg_building", 10737
+TOP1 = int(q[(q.sequence == S1) & (q.frame == F1) & (q.method == "WP2_count") & (q.window_ms == 20)].top1_map_frame.iloc[0])
+names = [int(l.split("_")[-1].split(".")[0]) for l in
+         open(ROOT / f"data/einexus_00_15/maps/runs/{S1}/hybrid_auto_v1/map/registered_reference_images.txt") if l.strip()]
+ADJ = min(names, key=lambda f: abs(f - F1))
+
+
+def row(seq, frame, label):
+    return d[(d.sequence == seq) & (d.frame == frame) & (d.label == label)].iloc[0]
 
 
 def err(seq, frame, label):
-    r = d[(d.sequence == seq) & (d.frame == frame) & (d.label == label)].iloc[0]
-    tag = "success" if r.success_corr else "fail"
-    return f"{tag}: {100 * r.pos_err_m:.0f} cm, {r.rot_err_corr:.1f}$^\\circ$"
+    r = row(seq, frame, label)
+    size = f"{r.pe:.1f} m" if r.pe >= 1 else f"{100 * r.pe:.0f} cm"
+    return f"{'success' if r.ok else 'fail'}: {size}, {r.re:.1f}$^\\circ$"
 
 
-def rep(seq, kind, f):
-    name = {"count": "count", "time_surface": "time", "e2vid": "e2vid"}[kind]
-    return RUNS / seq / "hybrid_auto_v1/representations" / kind / f"{name}_{f:04d}.png"
+def rep(seq, kind, w, f):
+    return ROOT / f"data/wp2_sweep_00_15/sequences/{seq}/representations/{seq}/trailing_{w}ms/{kind}/frame_{f:010d}.png"
 
 
-S1, S5 = "01_peanuts_light", "05_rpg_building"
 panels = [
-    [(I01 / "frame_0000000343.png", f"(a) RGB query 01/343\n{err(S1, 343, 'RGB')}"),
-     (rep(S1, "count", 343), f"(b) count c10\n{err(S1, 343, 'Count c10')}"),
+    [(I01 / f"frame_{F1:010d}.png", f"(a) RGB query 01/{F1}\n{err(S1, F1, 'RGB')}"),
+     (rep(S1, "count", 20, F1), f"(b) count t20\n{err(S1, F1, 'Count t20')}"),
      (I01 / f"frame_{TOP1:010d}.png", f"(c) top-1 retrieved\nmap image {TOP1}"),
-     (I01 / "frame_0000000345.png", "(d) adjacent map image 345\n(not among the 10)")],
-    [(rep(S5, "count", 537), f"(e) 05/537 count c10, 9.3k ev.\n{err(S5, 537, 'Count c10')}"),
-     (rep(S5, "time_surface", 537), f"(f) time surface c10\n{err(S5, 537, 'Time surface c10')}"),
-     (rep(S5, "e2vid", 537), f"(g) E2VID c10\n{err(S5, 537, 'E2VID c10')}"),
+     (I01 / f"frame_{ADJ:010d}.png", f"(d) adjacent map image {ADJ}\n(not among the 10)")],
+    [(rep(S5, "count", 20, F5), f"(e) 05/{F5} count t20, {row(S5, F5, 'Count t20').ev / 1000:.1f}k ev.\n{err(S5, F5, 'Count t20')}"),
+     (rep(S5, "time_surface", 10, F5), f"(f) time surface t10\n{err(S5, F5, 'TS t10')}"),
+     (rep(S5, "e2vid", 5, F5), f"(g) E2VID t5\n{err(S5, F5, 'E2VID t5')}"),
      None],
 ]
 plt.rcParams.update({"font.size": 6.5, "font.family": "serif"})
 fig, axs = plt.subplots(2, 4, figsize=(7.0, 3.5))
-for r, row in enumerate(panels):
-    for c, p in enumerate(row):
-        ax = axs[r, c]
-        ax.axis("off")
+for r, line in enumerate(panels):
+    for c, p in enumerate(line):
+        axs[r, c].axis("off")
         if p is None:
             continue
-        path, title = p
-        img = np.asarray(Image.open(path).convert("RGB"))
-        ax.imshow(img)
-        ax.set_title(title, fontsize=6.5)
+        axs[r, c].imshow(np.asarray(Image.open(p[0]).convert("RGB")))
+        axs[r, c].set_title(p[1], fontsize=6.5)
+        print(p[1].replace("\n", " | "))
 fig.tight_layout(pad=0.3)
 fig.savefig(FIG / "failure_examples.pdf", dpi=200)
-print("written", FIG / "failure_examples.pdf")
+print(d[((d.sequence == S1) & (d.frame == F1) | (d.sequence == S5) & (d.frame == F5)) & d.label.isin(allseq_stats.BEST.values())]
+      [["s", "frame", "label", "ok", "pe", "re", "ev", "gap"]].round(3).to_string(index=False))

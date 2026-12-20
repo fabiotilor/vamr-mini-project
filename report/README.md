@@ -9,11 +9,24 @@ latexmk -pdf report.tex      # or: pdflatex, bibtex, pdflatex, pdflatex
 
 All analysis scripts are in `report/analysis/`. Their outputs go to `report/analysis/out/`, and the figures go to `report/figures/`.
 
-**Data used by the report (since 2026-12-18).** Every number and figure comes from two runs on the same 22 query frames per sequence:
-- the EI-Nexus run on all 16 sequences, with its window sweep (`results/wp3_einexus_00_15/`, scored by `einexus_full_evaluate.py`);
-- Fabio's final WP1/WP2 run, run5 (`analysis/out/run5_queries.csv`).
+**Data used by the report (since 2026-12-20).** Every number and figure comes from two runs on the same 16 maps, the same 22 query frames per sequence and the same trailing windows (5, 10, 20, 50, 100 ms):
+- EI-Nexus (`results/wp3_einexus_00_15/`, scored by `einexus_full_evaluate.py` into `analysis/out/einexus_full_queries.csv`);
+- WP1/WP2, with Fabio's sweep code (`run_wp2_trailing_window_sweep.py`, commit 6a5e609) run unchanged on the EI-Nexus maps. `wp2_sweep_export.py` writes the compact `analysis/out/wp2_sweep_queries.csv`. The full output is in `~/vamr_data/wp2_sweep_harmonized_00_15/` on the GPU machine; the parts needed for the figures go to `data/wp2_sweep_00_15/` (not in git).
 
-The shared-protocol (00–05) results and the older run4 WP1/WP2 results are no longer used. Their scripts (`fair_comparison.py`, `fair_evaluate.py`, `make_fair_figures.py`) and the sections below that describe them are kept only for the record. Figures: Fig. 3 and Fig. 5 come from `make_allseq_figures.py`, Fig. 4 from `einexus_full_evaluate.py`, Fig. 6 from `make_failure_figure.py`. Table 2 and the text statistics come from the same two CSVs.
+Both runs treat the released poses as event-camera (cam1) poses and remove the same kind of rotation offset. The main comparison uses the best window of each method: E2VID 5 ms, count image 20 ms, time surface 10 ms (tied with 50 and 100), EI-Nexus 20 ms.
+
+Run from the repo root:
+
+```bash
+python report/analysis/wp2_sweep_export.py data/wp2_sweep_00_15  # compact CSV
+python report/analysis/allseq_stats.py           # Tables 2 and 3 and all statistics in the text
+python report/analysis/scene_depth.py            # scene depth, cam0/cam1 rotation residuals
+python report/analysis/make_allseq_figures.py    # Figs. 3, 4 and 5
+python report/analysis/make_failure_figure.py    # Fig. 6
+python report/make_figures.py                    # Fig. 1 (representations)
+```
+
+Fabio's run5 (`run5_queries.csv`, centred 10 ms window, his own maps), the shared-protocol (00-05) results and the run4 WP1/WP2 results are no longer used. Their scripts and the sections below are kept only for the record.
 
 ## 1. Maps and run4 inputs (WP1)
 

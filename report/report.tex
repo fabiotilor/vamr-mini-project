@@ -29,7 +29,7 @@
 \maketitle
 
 \begin{abstract}
-Event cameras keep working under fast motion and in poor light, but the maps used for relocalization are built from ordinary images. How to match events to such a map best is unclear, because existing methods were tested in different pipelines and on different tasks. We relocalize an event camera in sparse structure-from-motion (SfM) maps built only from RGB frames, and compare two strategies on all 16 sequences of the EDS dataset. The first converts the events into an image (an E2VID reconstruction, a count image or a time surface) and matches it with SuperPoint and LightGlue. The second matches the events directly to the map images with the pretrained EI-Nexus. All methods localize the same queries and retrieve their candidate map images from their own query image. We also study the event window length of EI-Nexus and the effect of light, motion and scene properties. For queries close to the mapped views, reconstruction is the most reliable strategy: on the 11 sequences with full ground truth, E2VID localizes 94\,\% of the queries within 10\,cm and 5$^\circ$, against 79\,\% for the best direct matching and over 99\,\% for the RGB frame itself.
+Event cameras keep working under fast motion and in poor light, but the maps used for relocalization are built from ordinary images. How to match events to such a map best is unclear, because existing methods were tested in different pipelines and on different tasks. We relocalize an event camera in sparse structure-from-motion (SfM) maps built only from RGB frames, and compare two strategies on all 16 sequences of the EDS dataset. The first converts the events into an image (an E2VID reconstruction, a count image or a time surface) and matches it with SuperPoint and LightGlue. The second matches the events directly to the map images with the pretrained EI-Nexus. All methods localize the same queries and retrieve their candidate map images from their own query image. We sweep the event window of every method from 5 to 100\,ms and study the effect of light, motion and scene properties. For queries close to the mapped views, reconstruction is the most reliable strategy: on the 11 sequences with full ground truth, E2VID localizes 95\,\% of the queries within 10\,cm and 5$^\circ$, close to the 100\,\% of the RGB frame itself. EI-Nexus reaches 79\,\%, which is not significantly better than a simple count image (75\,\%).
 \end{abstract}
 
 % ---------------------------------------------------------------------------
@@ -44,13 +44,13 @@ Kim \etal~\cite{kim2025privacy} showed that a standard structure-based pipeline 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=0.78\textwidth]{figures/representations.pdf}
-\caption{The problem. The map stores RGB frames (left column); the event camera must be localized from its events, shown as an E2VID reconstruction, a count image and a time surface (centred 10\,ms window). Two queries of \seq{01\_peanuts\_light}: calm (top) and inside the 20--23\,s rotation burst (bottom). In the fast query, the RGB frame is blurred and the count image and time surface show thick, doubled edges. The time surface fails there (21\,cm, 6.1$^\circ$), whereas the count image (5.1\,cm), E2VID (3.9\,cm) and EI-Nexus t20 (3.9\,cm) succeed.}
+\caption{The problem. The map stores RGB frames (left column); the event camera must be localized from its events, shown as an E2VID reconstruction, a count image and a time surface, each at its best window. Two queries of \seq{01\_peanuts\_light}: calm (top) and inside the 20--23\,s rotation burst (bottom). In the fast query, the RGB frame is blurred and the 20\,ms count image shows thick, doubled edges. The count image fails there (21\,cm, 5.7$^\circ$), whereas the time surface (4.8\,cm), E2VID (3.8\,cm) and EI-Nexus (3.9\,cm) succeed.}
 \label{fig:repr}
 \end{figure*}
 
 Three challenges follow: the query must be matched across modalities twice (retrieval and keypoints); the event window trades signal against blur; and pipelines usually differ in retrieval, window and solver, which makes methods hard to compare.
 
-We address these challenges with a comparison on all 16 sequences of the EDS dataset~\cite{eds}. We build one RGB-only map per sequence and localize the event camera with four methods on the same queries. Every method retrieves its candidates in the same way from its own query image and is scored by the same evaluation (Fig.~\ref{fig:pipeline}). We find that E2VID is nearly as reliable as RGB and that retrieval from event data decides many failures. The project's work packages map onto this paper as follows: the RGB map (WP1, Sec.~\ref{sec:map}), events converted into images (WP2, Sec.~\ref{sec:wp2}), direct matching with EI-Nexus (WP3, Sec.~\ref{sec:wp3}) and the robustness study (WP4, Sec.~\ref{sec:wp4}).
+We address these challenges with a comparison on all 16 sequences of the EDS dataset~\cite{eds}. We build one RGB-only map per sequence and localize the event camera with four methods on the same maps and queries, each with the same five event windows. Every method retrieves its candidates from its own query image and is scored by the same evaluation (Fig.~\ref{fig:pipeline}). We find that E2VID is nearly as reliable as RGB for almost any window, that the other event methods depend strongly on the window, and that retrieval from event data decides many failures. The project's work packages map onto this paper as follows: the RGB map (WP1, Sec.~\ref{sec:map}), events converted into images (WP2, Sec.~\ref{sec:wp2}), direct matching with EI-Nexus (WP3, Sec.~\ref{sec:wp3}) and the robustness study (WP4, Sec.~\ref{sec:wp4}).
 
 % ---------------------------------------------------------------------------
 \section{Related work}
@@ -84,7 +84,7 @@ Our goal is the pose of the event camera at a query time $t$, in a map that cont
 \node[box] (sim) at (\cE,2.3) {Sim(3) map $\rightarrow$ GT\\(reference cameras)};
 \draw[arr] (rgb) -- (sfm); \draw[arr] (sfm) -- (map); \draw[arr] (map) -- (sim);
 % query rows
-\node[box] (ev) at (\cA,0) {event window at $t$\\c10; t5--t100 (WP3)};
+\node[box] (ev) at (\cA,0) {event window before $t$\\(5--100\,ms)};
 \node[box] (img) at (\cB,0.85) {count image / time\\surface / E2VID image};
 \node[box] (vox) at (\cB,-0.85) {16-bin voxel grid\\+ event mask};
 \node[box] (splg) at (\cC,0.85) {SuperPoint + LightGlue\\vs.\ map keypoints};
@@ -146,11 +146,11 @@ A conversion into an image discards the order of events within the window. EI-Ne
 
 For a query at time $t$, every method goes through the same three steps:
 \begin{enumerate}
-  \item \textbf{Retrieval.} NetVLAD describes the query image of the method (the RGB frame, the E2VID image, the count image, the time surface, or for EI-Nexus a count image of its window), and the 10 closest map images become its candidates.
+  \item \textbf{Retrieval.} NetVLAD describes the query image of the method (the RGB frame, the E2VID image, the count image, the time surface, or for EI-Nexus a count image of its window, scaled linearly instead of by the square root), and the 10 closest map images become its candidates.
   \item \textbf{Matching} (method-specific) of the query against each candidate.
   \item \textbf{Pose.} PnP-RANSAC (pycolmap, 12\,px, seed 42). WP1/WP2 keep hloc's best covisibility cluster; WP3 pools the 2D--3D matches of all 10 candidates.
 \end{enumerate}
-WP2 uses the centred window \emph{c10}, $[t-5\,\text{ms},\,t+5\,\text{ms})$. For EI-Nexus we sweep the trailing windows \emph{t$L$}, $[t-L,\,t)$ with $L=5,10,20,50,100$\,ms (t20 is its authors' convention), and c10. We did not sweep the window of WP2. WP1/WP2 and WP3 ran as two runs on the same 22 query frames per sequence, each on its own maps of all 16 sequences, built with the same configuration.
+All event methods use the trailing windows \emph{t$L$}, $[t-L,\,t)$ with $L=5,10,20,50,100$\,ms, which contain only events available at time $t$. We compare the methods at their best window, because each makes different use of the events, and report every window in Table~\ref{tab:einfull}. Choosing the window on the scored queries could favour a method, so we repeat the choice leave-one-sequence-out (Sec.~\ref{sec:window}). All methods localize the same 22 query frames per sequence on the same 16 maps.
 
 % ---------------------------------------------------------------------------
 \section{Experiments}
@@ -198,17 +198,17 @@ Sequence & Bright.\ (dark) & Texture & Rot.\ ($^\circ$/s) & Speed (m/s) & Ev.\ (
 
 \paragraph{Metrics.} A query succeeds if its pose lies within 10\,cm and 5$^\circ$ of the GT; this holds for every method. The main aggregate covers the 242 queries of the 11 full-GT sequences; the 14 queries of 04, 05 and 12 are reported separately. We report 95\,\% Wilson intervals, compare methods on the same queries with exact McNemar tests and compare groups of queries with Fisher's exact test.
 
-\paragraph{Map quality.} All 16 maps reconstruct. The maps of the EI-Nexus run have a mean reprojection error of 1.0--1.5\,px and register at least 95\,\% of their reference frames, except 04 (194 of 261).
+\paragraph{Map quality.} All 16 maps reconstruct. The maps have a mean reprojection error of 1.0--1.5\,px and register at least 95\,\% of their reference frames, except 04 (194 of 261).
 
 \subsection{Main comparison}
 \label{sec:main}
 
-Table~\ref{tab:aggregate} answers the main question. E2VID localizes nearly as reliably as RGB (228 vs.\ 241 of 242; 1 vs.\ 14 discordant queries, McNemar $p=0.001$). EI-Nexus t20 follows with 190: it trails E2VID (2 vs.\ 40, $p<10^{-9}$), beats time surfaces (49 vs.\ 20, $p=0.0006$) and does not differ significantly from count images (35 vs.\ 20, $p=0.06$). With their c10 window, EI-Nexus (163) does not differ significantly from either ($p\geq0.15$), and count images and time surfaces do not differ (35 vs.\ 21, $p=0.08$). The ranking RGB, E2VID, EI-Nexus t20, count image, time surface holds at every threshold from 2\,cm\,/\,1$^\circ$ to 1\,m\,/\,10$^\circ$; at 2\,cm\,/\,1$^\circ$, RGB reaches 76\,\%, E2VID 45\,\% and the others 22--30\,\%. Only EI-Nexus had its window tuned; the other event methods might gain from a sweep, too.
+Table~\ref{tab:aggregate} answers the main question. E2VID localizes nearly as reliably as RGB (230 vs.\ 242 of 242 queries), although the gap is significant (McNemar $p=0.0005$). EI-Nexus follows with 190. It trails E2VID, which solves every query that EI-Nexus solves and 40 more ($p<10^{-11}$), and beats time surfaces (170; 38 vs.\ 18 discordant queries, $p=0.01$). It does not differ significantly from count images (182; 26 vs.\ 18, $p=0.29$), nor do count images from time surfaces (34 vs.\ 22, $p=0.14$). RGB and E2VID lead at every threshold; at 2\,cm\,/\,1$^\circ$, RGB reaches 80\,\%, E2VID 50\,\% and the other three 29--30\,\%. EI-Nexus pulls ahead of count images mainly at loose thresholds (214 vs.\ 198 at 1\,m\,/\,10$^\circ$): its poses are more often roughly right, not more precise.
 
 \begin{table*}[t]
 \centering
 \small
-\caption{Aggregate over the 242 queries of the 11 full-GT sequences. Success at 10\,cm\,/\,5$^\circ$ with 95\,\% Wilson interval; successes on the 14 scorable queries of 04, 05 and 12; median errors and P90 rotation error; successes at a strict (2\,cm\,/\,1$^\circ$) and a loose (1\,m\,/\,10$^\circ$) threshold.}
+\caption{Each method at its best window, over the 242 queries of the 11 full-GT sequences. Success at 10\,cm\,/\,5$^\circ$ with 95\,\% Wilson interval; successes on the 14 scorable queries of 04, 05 and 12; median errors and P90 rotation error; successes at a strict (2\,cm\,/\,1$^\circ$) and a loose (1\,m\,/\,10$^\circ$) threshold. Bold: best event method.}
 \label{tab:aggregate}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
@@ -216,11 +216,10 @@ Table~\ref{tab:aggregate} answers the main question. E2VID localizes nearly as r
 \toprule
 Method & Window & Success & 95\,\% CI (\%) & 04/05/12 (of 14) & Med.\ pos.\ (cm) & Med.\ rot.\ ($^\circ$) & P90 rot.\ ($^\circ$) & 2\,cm\,/\,1$^\circ$ & 1\,m\,/\,10$^\circ$ \\
 \midrule
-RGB reference & --  & 241 & 98--100 & 13 & 1.16 & 0.50 & 1.0  & 184 & 242 \\
-E2VID         & c10 & 228 & 91--97  & 13 & 2.01 & 0.54 & 1.1  & 108 & 240 \\
-Count image   & c10 & 175 & 66--78  &  7 & 3.12 & 0.77 & 79.5 &  70 & 195 \\
-Time surface  & c10 & 161 & 60--72  &  7 & 3.58 & 0.88 & 92.6 &  60 & 181 \\
-EI-Nexus      & c10 & 163 & 61--73  &  4 & 4.24 & 0.90 & 35.8 &  54 & 202 \\
+RGB reference & --  & 242 & 98--100 & 13 & 1.12 & 0.48 & 1.0  & 193 & 242 \\
+E2VID         & t5  & \textbf{230} & 92--97  & \textbf{13} & \textbf{1.89} & \textbf{0.51} & \textbf{1.0}  & \textbf{122} & \textbf{239} \\
+Count image   & t20 & 182 & 69--80  &  9 & 2.91 & 0.82 & 67.0 &  70 & 198 \\
+Time surface  & t10 & 170 & 64--76  &  7 & 3.18 & 0.85 & 88.4 &  70 & 185 \\
 EI-Nexus      & t20 & 190 & 73--83  &  7 & 3.12 & 0.74 & 11.8 &  72 & 214 \\
 \bottomrule
 \end{tabular}
@@ -229,48 +228,47 @@ EI-Nexus      & t20 & 190 & 73--83  &  7 & 3.12 & 0.74 & 11.8 &  72 & 214 \\
 \begin{figure*}[t]
 \centering
 \includegraphics[width=0.85\textwidth]{figures/allseq_success_matrix.pdf}
-\caption{Success (green) or failure (red) of every GT-valid query of all sequences, one row per method: RGB, E2VID, count image and time surface (c10) and EI-Nexus (c10 and t20). A triangle marks queries inside a fast part (Table~\ref{tab:profiles}). Failures cluster in time and are often shared between methods; on 13, every event method fails often.}
+\caption{Success (green) or failure (red) of every GT-valid query of all sequences, one row per method at its best window. A triangle marks queries inside a fast part (Table~\ref{tab:profiles}). Failures cluster in time and are often shared between methods; on 13, every event method fails often.}
 \label{fig:matrix}
 \end{figure*}
 
 Fig.~\ref{fig:matrix} shows every query, Table~\ref{tab:einfull} every sequence. Three patterns hold:
 \begin{itemize}
-  \item \textbf{Retrieval decides many failures.} For 120 of the 256 GT-valid queries, the 10 candidates that NetVLAD retrieves from the c10 count image contain a map image within 5 frames of the query (t20 window: 134). With such a candidate, EI-Nexus succeeds on 88--95\,\% (c10 105 of 120, t20 127 of 134), without on 46--57\,\% (62 of 136, 70 of 122; Fisher $p<10^{-12}$). Count images, which use the same retrieval, drop from 80\,\% to 63\,\% ($p=0.004$). RGB and E2VID retrieve from frame-like images and stay at $\geq$94\,\% on both groups. The 5-frame criterion is a proxy: a revisited place can make a distant frame a good candidate.
-  \item \textbf{Errors are either small or gross.} The median errors are 1--4\,cm and 0.5--0.9$^\circ$, but the P90 rotation error is 80--93$^\circ$ for count images and time surfaces and 12--36$^\circ$ for EI-Nexus: their failures are wrong poses, not near misses.
-  \item \textbf{One sequence stands out.} E2VID is the best or tied-best event method on every sequence, and EI-Nexus t20 is its best window on 9 of 11. On \seq{13\_airplane}, RGB solves all 22 queries, E2VID 13, count images 8, time surfaces 6 and EI-Nexus at most 3 (Sec.~\ref{sec:speed}).
+  \item \textbf{Retrieval decides many failures.} NetVLAD finds a map image within 5 frames of the query among its 10 candidates for 255 of 256 GT-valid RGB queries, but for only 187 E2VID images, 134 (EI-Nexus) and 114 (WP2) count images and 69 time surfaces. With such a candidate, EI-Nexus succeeds on 95\,\% of the queries, count images on 89\,\% and time surfaces on 93\,\%; without one, on 57--63\,\% (Fisher $p<10^{-5}$ each). E2VID stays at 93\,\% without one. The 5-frame criterion is a proxy: a revisited place can make a distant frame a good candidate.
+  \item \textbf{Errors are either small or gross.} The median errors are 2--3\,cm and 0.5--0.9$^\circ$, but the P90 rotation error is 67--88$^\circ$ for count images and time surfaces and 12$^\circ$ for EI-Nexus: their failures are wrong poses, not near misses.
+  \item \textbf{One sequence stands out.} E2VID is the best or tied-best event method on every sequence. On \seq{13\_airplane}, RGB solves all 22 queries, E2VID 14, time surfaces 6, count images 4 and EI-Nexus 3 (Sec.~\ref{sec:speed}).
 \end{itemize}
 
-\begin{table}[t]
+\begin{table*}[t]
 \centering
 \footnotesize
-\setlength{\tabcolsep}{3.2pt}
-\caption{Successes per sequence (of 22): EI-Nexus per window; the other methods at c10. Bold: best EI-Nexus window; underlined: best event method, RGB excluded. Total over the 11 full-GT sequences; 10 and 15 fail the map alignment check.}
+\setlength{\tabcolsep}{7pt}
+\caption{Successes per sequence (of 22) for the trailing windows t5/t10/t20/t50/t100. Bold: best window of each method; underlined: best event result of the sequence. Total over the 11 full-GT sequences; 10 and 15 fail the map alignment check.}
 \label{tab:einfull}
-\begin{tabular}{@{}lcrrrr@{}}
+\begin{tabular}{@{}lccccc@{}}
 \toprule
- & EI-Nexus & & & & Time \\
-Seq. & t5/t10/t20/t50/t100/c10 & RGB & E2VID & Count & surf. \\
+Seq. & RGB & E2VID & Count image & Time surface & EI-Nexus \\
 \midrule
-00 & 11/19/\underline{\textbf{22}}/20/15/19 & 22 & \underline{22} & 21 & 18 \\
-01 & 16/\underline{\textbf{21}}/\underline{\textbf{21}}/\underline{\textbf{21}}/18/20 & 22 & \underline{21} & 19 & 14 \\
-02 & 19/19/19/11/7/\underline{\textbf{20}} & 21 & \underline{20} & 16 & 16 \\
-03 & 11/15/\textbf{16}/14/12/11 & 22 & \underline{22} & 19 & 15 \\
-06 & 9/\textbf{19}/\textbf{19}/17/\textbf{19}/15 & 22 & \underline{21} & 16 & 15 \\
-07 & 12/18/\textbf{19}/16/10/15 & 22 & \underline{22} & 15 & 10 \\
-08 & 17/19/\textbf{21}/20/15/18 & 22 & \underline{22} & 17 & 17 \\
-09 & 14/16/\textbf{20}/18/16/18 & 22 & \underline{22} & 18 & 18 \\
-11 & 9/13/\textbf{16}/15/12/15 & 22 & \underline{21} & 13 & 13 \\
-13 & 2/\textbf{3}/\textbf{3}/\textbf{3}/0/\textbf{3} & 22 & \underline{13} & 8 & 6 \\
-14 & 8/13/14/\textbf{15}/13/9 & 22 & \underline{22} & 13 & 19 \\
+00 & 22 & \underline{\textbf{22}}/\underline{\textbf{22}}/\underline{\textbf{22}}/\underline{\textbf{22}}/21 & 20/\underline{\textbf{22}}/\underline{\textbf{22}}/16/9 & 14/18/18/\textbf{19}/\textbf{19} & 11/19/\underline{\textbf{22}}/20/15 \\
+01 & 22 & \underline{\textbf{22}}/\underline{\textbf{22}}/\underline{\textbf{22}}/\underline{\textbf{22}}/18 & 16/\textbf{19}/\textbf{19}/17/12 & 12/18/18/\textbf{19}/\textbf{19} & 16/\textbf{21}/\textbf{21}/\textbf{21}/18 \\
+02 & 22 & 20/\underline{\textbf{21}}/20/18/14 & \textbf{18}/17/15/10/5 & 14/\textbf{15}/\textbf{15}/\textbf{15}/\textbf{15} & \textbf{19}/\textbf{19}/\textbf{19}/11/7 \\
+03 & 22 & \underline{\textbf{22}}/21/21/\underline{\textbf{22}}/21 & \textbf{18}/17/16/13/6 & \textbf{16}/\textbf{16}/13/13/13 & 11/15/\textbf{16}/14/12 \\
+06 & 22 & \underline{\textbf{22}}/\underline{\textbf{22}}/\underline{\textbf{22}}/21/21 & 12/17/\textbf{18}/15/12 & 9/14/15/\textbf{16}/\textbf{16} & 9/\textbf{19}/\textbf{19}/17/\textbf{19} \\
+07 & 22 & \underline{\textbf{22}}/\underline{\textbf{22}}/\underline{\textbf{22}}/21/20 & 15/14/\textbf{18}/12/5 & \textbf{15}/14/\textbf{15}/13/13 & 12/18/\textbf{19}/16/10 \\
+08 & 22 & \underline{\textbf{22}}/\underline{\textbf{22}}/\underline{\textbf{22}}/\underline{\textbf{22}}/19 & 16/\textbf{17}/\textbf{17}/13/9 & 15/\textbf{19}/16/16/16 & 17/19/\textbf{21}/20/15 \\
+09 & 22 & \underline{\textbf{22}}/\underline{\textbf{22}}/\underline{\textbf{22}}/\underline{\textbf{22}}/\underline{\textbf{22}} & 17/19/\textbf{21}/\textbf{21}/12 & 19/18/\textbf{21}/\textbf{21}/\textbf{21} & 14/16/\textbf{20}/18/16 \\
+11 & 22 & 20/19/19/\underline{\textbf{21}}/19 & 9/12/14/\textbf{15}/12 & 7/\textbf{16}/14/14/14 & 9/13/\textbf{16}/15/12 \\
+13 & 22 & \underline{\textbf{14}}/12/12/12/11 & 6/6/4/\textbf{7}/0 & 6/6/6/\textbf{7}/\textbf{7} & 2/\textbf{3}/\textbf{3}/\textbf{3}/0 \\
+14 & 22 & \underline{\textbf{22}}/\underline{\textbf{22}}/\underline{\textbf{22}}/\underline{\textbf{22}}/\underline{\textbf{22}} & 16/\textbf{19}/18/18/10 & 13/16/15/\textbf{17}/\textbf{17} & 8/13/14/\textbf{15}/13 \\
 \midrule
-Total (242) & 128/175/190/170/137/163 & 241 & \underline{228} & 175 & 161 \\
+Total (242) & 242 & \underline{\textbf{230}}/227/226/225/208 & 163/179/\textbf{182}/157/92 & 140/\textbf{170}/166/\textbf{170}/\textbf{170} & 128/175/\textbf{190}/170/137 \\
 \midrule
-04 (of 4) & \underline{3}/\underline{3}/\underline{3}/\underline{3}/\underline{3}/\underline{3} & 3 & \underline{3} & \underline{3} & \underline{3} \\
-05 (of 5) & 0/0/0/1/\textbf{2}/0 & 5 & \underline{5} & 1 & 0 \\
-12 (of 5) & 0/2/\textbf{4}/\textbf{4}/\textbf{4}/1 & 5 & \underline{5} & 3 & 4 \\
+04 (of 4) & 3 & \underline{\textbf{3}}/\underline{\textbf{3}}/\underline{\textbf{3}}/\underline{\textbf{3}}/\underline{\textbf{3}} & 2/\underline{\textbf{3}}/2/2/1 & 2/2/\underline{\textbf{3}}/\underline{\textbf{3}}/\underline{\textbf{3}} & \underline{\textbf{3}}/\underline{\textbf{3}}/\underline{\textbf{3}}/\underline{\textbf{3}}/\underline{\textbf{3}} \\
+05 (of 5) & 5 & \underline{\textbf{5}}/\underline{\textbf{5}}/4/4/\underline{\textbf{5}} & 0/2/\textbf{3}/\textbf{3}/2 & 0/1/\textbf{4}/2/2 & 0/0/0/1/\textbf{2} \\
+12 (of 5) & 5 & \underline{\textbf{5}}/\underline{\textbf{5}}/\underline{\textbf{5}}/\underline{\textbf{5}}/\underline{\textbf{5}} & 2/\textbf{4}/\textbf{4}/\textbf{4}/2 & 3/\textbf{4}/\textbf{4}/\textbf{4}/\textbf{4} & 0/2/\textbf{4}/\textbf{4}/\textbf{4} \\
 \bottomrule
 \end{tabular}
-\end{table}
+\end{table*}
 
 \subsection{Ablation: event window length}
 \label{sec:window}
@@ -279,22 +277,26 @@ The window length sets how many events a query contains and how much motion they
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{figures/einexus_window_sweep.pdf}
-\caption{EI-Nexus success against trailing window length over the 11 full-GT sequences (242 queries, 95\,\% Wilson band); grey: single sequences (22 queries each). Red: the centred 10\,ms window. Dotted: RGB, E2VID, count images and time surfaces (TS), all c10, on the same queries.}
+\includegraphics[width=\columnwidth]{figures/allseq_window_sweep.pdf}
+\caption{Success at 10\,cm\,/\,5$^\circ$ against the trailing window length over the 11 full-GT sequences (242 queries, 95\,\% Wilson bands). Circled: best window of each method.}
 \label{fig:sweep}
 \end{figure}
 
-Fig.~\ref{fig:sweep} sweeps the trailing window of EI-Nexus from 5 to 100\,ms over the 11 full-GT sequences. Success rises from 53\,\% at 5\,ms to 72\,\% at 10\,ms and 79\,\% at 20\,ms, then falls to 70\,\% at 50\,ms and 57\,\% at 100\,ms. The 20\,ms window beats every other length (McNemar, 23 vs.\ 8 discordant queries against 10\,ms, $p=0.01$; 35 vs.\ 15 against 50\,ms, $p=0.007$). Leave-one-sequence-out picks it in all 11 folds, so the choice is not tuned on the test sequence. The two ends fail for opposite reasons:
+Fig.~\ref{fig:sweep} shows that the methods react differently. EI-Nexus and count images peak at 20\,ms. For EI-Nexus this window beats every other ($p\leq0.011$); for count images, 10\,ms is as good (179 vs.\ 182, $p=0.77$). E2VID hardly changes from 5 to 50\,ms (230 to 225), because its recurrent state already holds the 1\,s before the window, and drops only at 100\,ms (208). Time surfaces stay at 166--170 from 10\,ms on: with $\tau=5$\,ms, events older than about 30\,ms round to zero, so t50 and t100 give the same image. The comparison also depends on the window: at 5\,ms, count images beat EI-Nexus (163 vs.\ 128, $p<10^{-6}$), at 100\,ms the order reverses (92 vs.\ 137, $p<10^{-6}$).
+
+\textbf{The choice of window is stable for E2VID and EI-Nexus.} When the window is chosen on ten sequences and scored on the eleventh, both keep the same window in all folds and the same totals (230 and 190). Count images fall from 182 to 178 and time surfaces, which have no clear best window, from 170 to 161. The ranking does not change.
+
+The two ends of the sweep fail for opposite reasons:
 \begin{itemize}
-  \item \textbf{Short windows lack events.} At 5\,ms, 67 of 256 GT-valid queries hold fewer than 20{,}000 events, and successes hold about twice the events of failures (median 56{,}000 vs.\ 24{,}000).
-  \item \textbf{Long windows blur.} At 50 and 100\,ms, failures hold \emph{more} events than successes (median 389{,}000 vs.\ 370{,}000 and 995{,}000 vs.\ 686{,}000). From 20 to 100\,ms, fast sequences lose most (02: 19 $\rightarrow$ 7, 07: 19 $\rightarrow$ 10).
-  \item \textbf{Trailing vs.\ centred.} At 10\,ms, the trailing window beats the centred one by 175 to 163 ($p=0.08$); t20 beats c10 by 190 to 163 ($p=0.0001$). The window also sets the retrieval image of EI-Nexus, so retrieval and matching effects are not separated.
+  \item \textbf{Short windows lack events.} At 5\,ms, 67 of 256 GT-valid queries hold fewer than 20{,}000 events. EI-Nexus solves 15 of them, time surfaces 26 and count images 28, whereas E2VID solves 66.
+  \item \textbf{Long windows blur fast motion.} On queries inside fast parts (Table~\ref{tab:profiles}), count images fall from 81\,\% at 5\,ms to 28\,\% at 50\,ms, EI-Nexus from 72\,\% to 53\,\% and E2VID from 91\,\% to 84\,\% (59\,\% at 100\,ms). On calm queries, count images and EI-Nexus gain over the same range (63 to 70\,\%, 48 to 72\,\%). A window that adapts to the motion or to the event count is therefore a natural next step.
+  \item \textbf{Trailing windows suit EI-Nexus.} A window centred on $t$ (10\,ms) reaches 163, against 175 for the trailing one of the same length ($p=0.08$).
 \end{itemize}
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=0.72\textwidth]{figures/allseq_robustness.pdf}
-\caption{Success with 95\,\% Wilson intervals over all sequences. Left: the light (01, 02, 06) vs.\ dark or HDR (00, 03, 07) sequences of the same scenes, 66 queries each. Right: calm vs.\ fast-rotation queries.}
+\caption{Success with 95\,\% Wilson intervals over all sequences. Left: the light (01, 02, 06) vs.\ dark or HDR (00, 03, 07) sequences of the same scenes, 66 queries each. Right: calm vs.\ fast queries. Each method at its best window.}
 \label{fig:robust}
 \end{figure*}
 
@@ -302,22 +304,22 @@ Fig.~\ref{fig:sweep} sweeps the trailing window of EI-Nexus from 5 to 100\,ms ov
 \section{WP4: Robustness and discussion}
 \label{sec:wp4}
 
-We group the results by light, motion and scene properties. The groupings are post-hoc, the properties co-vary and the groups are small, so the trends we report show associations, not causes.
+We group the results by light, motion and scene properties. The groupings are post-hoc, the properties co-vary and the groups are small, so the trends we report show associations, not causes. Each method uses its best window unless stated otherwise.
 
 \subsection{Illumination}
 
-Low light does not hurt the methods that match with SuperPoint and LightGlue. Over the three same-scene pairs (Fig.~\ref{fig:robust}, left), RGB, E2VID, count images and time surfaces localize the dark and HDR sequences as well as their light partners (E2VID 66 vs.\ 62 of 66, count images 55 vs.\ 51, time surfaces 43 vs.\ 45; $p\geq0.12$).
+Low light and HDR do not hurt any method measurably. Over the three same-scene pairs (Fig.~\ref{fig:robust}, left), every method localizes the dark and HDR sequences as well as their light partners (of 66 queries: E2VID 66 vs.\ 64, count images 56 vs.\ 52, time surfaces 48 vs.\ 47, EI-Nexus 57 vs.\ 59; $p\geq0.5$).
 
 \begin{itemize}
   \item \textbf{The RGB map survives low light.} The dark maps register 100\,\% (00) and 98\,\% (03) of their reference frames, and the RGB queries succeed on 44 of 44.
-  \item \textbf{EI-Nexus trends lower on 03 than on 02} (c10: 20 $\rightarrow$ 11, Fisher $p=0.007$; t20 19 $\rightarrow$ 16, $p=0.46$); over all three pairs, c10 drops from 55 to 45 ($p=0.07$), t20 not. A domain gap to the MVSEC training data is one untested explanation.
-  \item \textbf{HDR hurts only time surfaces, and not significantly (Table~\ref{tab:einfull}).} On the HDR pair 06/07, RGB solves 22 of 22 on both, E2VID 21 and 22, EI-Nexus t20 19 on both and count images 16 and 15; time surfaces drop from 15 to 10 ($p=0.22$).
+  \item \textbf{HDR has no measurable effect (Table~\ref{tab:einfull}).} On the HDR pair 06/07, every method solves the same number of queries on both sequences.
+  \item \textbf{The largest drop is EI-Nexus from 02 to 03} (19 $\rightarrow$ 16), and it is not significant ($p=0.46$).
 \end{itemize}
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=0.55\textwidth]{figures/failure_examples.pdf}
-\caption{Failure examples. Top: retrieval miss on 01/343; the 10 candidates retrieved from the count image lack the adjacent map image (d), and the top-1 (c) shows another view. RGB (a), E2VID and EI-Nexus t20 succeed; the count image (b) fails by 0.7\,m and 21$^\circ$, the time surface by 2.0\,m and EI-Nexus c10 by 28\,cm. Bottom: sparse events on 05/537 (9.3k events in 10\,ms); count image (e) and time surface (f) miss by 0.4--0.5\,m, E2VID (g) with its 1\,s warm-up succeeds.}
+\caption{Failure examples. Top: retrieval miss on 01/257. The 10 candidates retrieved from the count image lack the adjacent map image (d), and the top-1 (c) shows another view. RGB (a) and E2VID succeed; the count image (b) fails by 4.3\,m, the time surface by 7.1\,m and EI-Nexus by 24\,cm. Bottom: sparse events on 05/10737 (21.6k events in 20\,ms). Count image (e), time surface (f) and EI-Nexus miss by 1.1--1.3\,m; E2VID (g) with its 1\,s warm-up succeeds.}
 \label{fig:failures}
 \end{figure*}
 
@@ -326,18 +328,18 @@ Low light does not hurt the methods that match with SuperPoint and LightGlue. Ov
 
 We split the GT-valid queries into those inside a fast part of Table~\ref{tab:profiles} (32 of 256) and the rest (Fig.~\ref{fig:robust}, right).
 \begin{itemize}
-  \item \textbf{E2VID loses significantly on fast queries} (96\,\% $\rightarrow$ 84\,\%, $p=0.03$), count images and time surfaces lose 8--14 points ($p\geq0.14$) and RGB stays at 97--100\,\%.
-  \item \textbf{EI-Nexus shows no drop} (t20: 77\,\% $\rightarrow$ 78\,\%), although its window is twice as long as c10; its voxel grid keeps the event order, an untested reason.
-  \item \textbf{The fastest sequence is hard, but speed alone does not explain it (Table~\ref{tab:einfull}).} On 13 (1.45\,m/s), RGB solves all 22 queries, E2VID 13, count images 8, time surfaces 6 and EI-Nexus at most 3. Blurred map images are not the cause, since the RGB queries succeed on them. Speed is not sufficient either: E2VID solves every query of 07 (1.01\,m/s) and 08 (peaks above 2\,m/s).
-  \item \textbf{Scene depth is a likely reason.} The scene of 13 lies 10\,m away (median map depth; 1.2--4.5\,m on the other full-GT sequences), and the same angular error shifts the estimated camera further when the scene is far. The E2VID misses fit this: all 9 are only 10.5--15.6\,cm off, with rotation errors below 0.5$^\circ$, and at 25\,cm\,/\,5$^\circ$ E2VID solves all 22. The other event methods reach only 11--16 there, so they also return wrong poses. With a single such sequence, we cannot separate depth from speed.
+  \item \textbf{At its best window, no method loses significantly on fast queries.} E2VID goes from 96\,\% to 91\,\% ($p=0.21$), count images from 76\,\% to 62\,\% ($p=0.13$), time surfaces from 68\,\% to 78\,\% ($p=0.31$) and EI-Nexus from 77\,\% to 78\,\%. RGB solves all fast queries.
+  \item \textbf{Motion matters through the window.} At 50\,ms, count images lose 42 points on fast queries ($p<10^{-5}$) and EI-Nexus 19 ($p=0.04$). At 5\,ms, the order reverses: count images, time surfaces and EI-Nexus do better on fast than on calm queries (by 18--24 points, $p<0.05$ each), because fast motion triggers more events.
+  \item \textbf{The fastest sequence is hard, but speed alone does not explain it (Table~\ref{tab:einfull}).} On 13 (1.45\,m/s), E2VID solves 14 of 22 queries and the other event methods at most 7 at any window. Blurred map images are not the cause, since all RGB queries succeed. Speed is not sufficient either: E2VID solves every query of 07 (1.01\,m/s) and 08 (peaks above 2\,m/s).
+  \item \textbf{Scene depth is a likely reason.} The scene of 13 lies 10\,m away (median map depth; 1.2--4.5\,m on the other full-GT sequences), and the same angular error shifts the estimated camera further when the scene is far. The E2VID misses fit this: all 8 are only 10.1--16.5\,cm off, with rotation errors below 0.7$^\circ$, and at 25\,cm\,/\,5$^\circ$ E2VID solves all 22. The other event methods reach only 11--14 there, so they also return wrong poses. With a single such sequence, we cannot separate depth from speed.
 \end{itemize}
 
 \subsection{Sequence properties, event rate and coverage}
 
 \begin{itemize}
-  \item \textbf{Across sequences, no property reliably predicts failure.} Over the 11 full-GT sequences (Spearman $\rho$ of successes against Table~\ref{tab:profiles}; the four event methods, EI-Nexus at t20), texture, rotation rate and optical flow (median 159--570\,px/s) show no association ($|\rho|\leq0.51$, $p\geq0.10$). Time surfaces fail more on fast-translating sequences ($\rho=-0.61$, $p=0.05$), but mainly because of 13 ($-0.48$ without it). Count images succeed more often on darker sequences ($\rho=-0.80$ with brightness, $p=0.003$, also without 13), and EI-Nexus on sequences with more events ($\rho=0.46$, $p=0.15$). The dark sequences also have high event rates ($\rho=-0.59$) and share two scenes, so these factors cannot be separated, and none of the 45 tests survives a Bonferroni correction.
-  \item \textbf{Sparse events separate the methods.} On 05 (1.9\,M events/s; median c10 window 9{,}300 events, against 14{,}000--170{,}000 elsewhere), E2VID, whose 1\,s warm-up integrates far more events, and RGB solve all 5 scorable queries, count images 1, and time surfaces and EI-Nexus (c10, t20) none.
-  \item \textbf{EI-Nexus needs many events.} Its successes hold about twice the events of its failures (medians: t20 179{,}000 vs.\ 99{,}000; c10 104{,}000 vs.\ 43{,}000).
+  \item \textbf{Across sequences, no property reliably predicts failure.} Over the 11 full-GT sequences, we correlate the successes of the four event methods with eight properties (those of Table~\ref{tab:profiles} and the median optical flow, 159--570\,px/s). Only count images show an association with $p<0.05$: they do worse where the optical flow is larger (Spearman $\rho=-0.71$, $p=0.015$; $-0.77$ without 13), which fits the blur above. EI-Nexus tends to do better with more events ($\rho=0.46$, $p=0.15$). None of the 32 tests survives a Bonferroni correction.
+  \item \textbf{Sparse events separate the methods.} On 05 (1.9\,M events/s; median 18{,}000 events in 20\,ms, against 28{,}000--338{,}000 elsewhere), RGB and E2VID, whose 1\,s warm-up integrates far more events, solve all 5 scorable queries, count images 3, time surfaces 1 and EI-Nexus none.
+  \item \textbf{EI-Nexus needs many events.} Its successes hold about twice the events of its failures (median 179{,}000 vs.\ 99{,}000). Count images show no such gap at the same window (158{,}000 vs.\ 166{,}000).
 \end{itemize}
 
 \subsection{Failure modes}
@@ -345,18 +347,18 @@ We split the GT-valid queries into those inside a fast part of Table~\ref{tab:pr
 Failures are wrong poses, not missing ones, so they are hard to detect. Fig.~\ref{fig:failures} shows the two most common causes: a retrieval miss and sparse events.
 
 \begin{itemize}
-  \item \textbf{Most failures are gross.} Of the GT-valid failures, 79--82\,\% of those of count images and time surfaces and 59--61\,\% of those of EI-Nexus exceed both limits. Over half of the count-image (42 of 74) and time-surface failures (58 of 88) lie more than 1\,m off, a third of the EI-Nexus failures (20 of 59 for t20) and 2 of 15 for E2VID, most of whose failures are near misses on 13.
-  \item \textbf{Inlier counts separate success from failure for count images and time surfaces.} Failed count-image queries have a median of 23 PnP inliers, successes 258 (time surfaces: 17 vs.\ 236), which suggests a minimum inlier count to reject bad poses. For EI-Nexus the separation is weaker (t20: 203 vs.\ 712), because pooled matches of 10 candidates can agree on a wrong pose. E2VID failures keep many inliers (486 vs.\ 434), as near misses do.
+  \item \textbf{Most failures are gross.} Of the GT-valid failures, 74\,\% of those of count images, 81\,\% of those of time surfaces and 59\,\% of those of EI-Nexus exceed both limits. Over half of the count-image (38 of 65) and time-surface failures (53 of 79) lie more than 1\,m off, and a third of the EI-Nexus failures (20 of 59). E2VID fails on 13 queries: 8 are the near misses on 13, 3 lie more than 1\,m off.
+  \item \textbf{Inlier counts separate success from failure for count images and time surfaces.} Failed count-image queries have a median of 19 PnP inliers, successes 281 (time surfaces: 15 vs.\ 254), which suggests a minimum inlier count to reject bad poses. For EI-Nexus the separation is weaker (203 vs.\ 712), because pooled matches of 10 candidates can agree on a wrong pose. E2VID failures keep many inliers (580 vs.\ 440), as near misses do.
 \end{itemize}
 
 % ---------------------------------------------------------------------------
 \section{Conclusion}
 
-We asked whether an event camera can be relocalized in a map built only from RGB frames. For query views close to the mapped ones, the answer is yes: the best event method localizes 94\,\% of the queries of 11 sequences, with median errors of 2\,cm and 0.5$^\circ$. First, E2VID is nearly as reliable as the RGB frame and copes with sparse events. Second, retrieval from event data decides many failures: with a temporally adjacent candidate, EI-Nexus succeeds on 95\,\% of the queries, without on 57\,\%. Third, EI-Nexus works best with a trailing 20\,ms window, beats time surfaces and does not differ significantly from count images. All event methods do worst on 13, whose distant scene likely makes the 10\,cm limit harder to meet.
+We asked whether an event camera can be relocalized in a map built only from RGB frames. For query views close to the mapped ones, the answer is yes: the best event method localizes 95\,\% of the queries of 11 sequences, with median errors of 2\,cm and 0.5$^\circ$. First, E2VID is nearly as reliable as the RGB frame, copes with sparse events and works with any window up to 50\,ms. Second, EI-Nexus works best with a trailing 20\,ms window and beats time surfaces, but it does not differ significantly from count images with the same window. Third, retrieval from event data decides many failures: with a temporally adjacent candidate, EI-Nexus succeeds on 95\,\% of the queries, without on 57\,\%. Among the full-GT sequences, all event methods do worst on 13, whose distant scene likely makes the 10\,cm limit harder to meet.
 
-\paragraph{Limitations.} WP1/WP2 and EI-Nexus ran on separately built maps of the same configuration and keep different candidate clusters, so they are compared under matched, not identical, conditions. Only the window of EI-Nexus was swept; E2VID, count images and time surfaces use 10\,ms. Retrieval and matching effects are not separated. That the released poses belong to the event camera is inferred from our maps, not documented. Queries lie 1--2 frames from a map image, so the success rates are close to an upper limit; new viewpoints remain untested. Mapper and RANSAC seeds are not varied.
+\paragraph{Limitations.} All methods share maps and queries, but WP1/WP2 keep the best candidate cluster while EI-Nexus pools all candidates, and the two count images used for retrieval are scaled differently, so retrieval, matching and pooling effects are not separated. The windows are chosen on the scored queries; the leave-one-sequence-out check puts this effect at 4 queries for count images and 9 for time surfaces. That the released poses belong to the event camera is inferred from our maps, not documented. Queries lie 1--2 frames from a map image, so the success rates are close to an upper limit; new viewpoints remain untested. Mapper and RANSAC seeds are not varied, and E2VID images differ slightly between GPU runs (a repeated run of 00 changed no outcome).
 
-\paragraph{Future work.} Run all methods on shared maps, sweep the window of E2VID, count images and time surfaces, test new viewpoints with thinned maps, retrieve from E2VID images and fine-tune EI-Nexus on EDS-like data.
+\paragraph{Future work.} Adapt the window to the motion or the event count, retrieve from E2VID images for EI-Nexus, test new viewpoints with thinned maps and fine-tune EI-Nexus on EDS-like data.
 
 \paragraph{Acknowledgments.} We thank Pablo Speciale and Roberto Pellerito for supervising the project.
 
