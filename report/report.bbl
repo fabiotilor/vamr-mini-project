@@ -5,84 +5,128 @@
   \providecommand{\doi}[1]{doi: #1}\else
   \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
 
-\bibitem[Arandjelovi{\'c} et~al.(2016)Arandjelovi{\'c}, Gronat, Torii, Pajdla, and Sivic]{netvlad}
-Relja Arandjelovi{\'c}, Petr Gronat, Akihiko Torii, Tomas Pajdla, and Josef Sivic.
-\newblock {NetVLAD}: {CNN} architecture for weakly supervised place recognition.
-\newblock In \emph{Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)}, pages 5297--5307, 2016.
+\bibitem[Arandjelovi{\'c} et~al.(2016)Arandjelovi{\'c}, Gronat, Torii, Pajdla,
+  and Sivic]{netvlad}
+Relja Arandjelovi{\'c}, Petr Gronat, Akihiko Torii, Tomas Pajdla, and Josef
+  Sivic.
+\newblock {NetVLAD}: {CNN} architecture for weakly supervised place
+  recognition.
+\newblock In \emph{Proceedings of the IEEE Conference on Computer Vision and
+  Pattern Recognition (CVPR)}, pages 5297--5307, 2016.
 
-\bibitem[Bryner et~al.(2019)Bryner, Gallego, Rebecq, and Scaramuzza]{bryner2019}
+\bibitem[Bryner et~al.(2019)Bryner, Gallego, Rebecq, and
+  Scaramuzza]{bryner2019}
 Samuel Bryner, Guillermo Gallego, Henri Rebecq, and Davide Scaramuzza.
-\newblock Event-based, direct camera tracking from a photometric {3D} map using nonlinear optimization.
-\newblock In \emph{IEEE International Conference on Robotics and Automation (ICRA)}, pages 325--331, 2019.
+\newblock Event-based, direct camera tracking from a photometric {3D} map using
+  nonlinear optimization.
+\newblock In \emph{IEEE International Conference on Robotics and Automation
+  (ICRA)}, pages 325--331, 2019.
 
 \bibitem[DeTone et~al.(2018)DeTone, Malisiewicz, and Rabinovich]{superpoint}
 Daniel DeTone, Tomasz Malisiewicz, and Andrew Rabinovich.
-\newblock {SuperPoint}: Self-supervised interest point detection and description.
-\newblock In \emph{IEEE/CVF Conference on Computer Vision and Pattern Recognition Workshops (CVPRW)}, pages 224--236, 2018.
+\newblock {SuperPoint}: Self-supervised interest point detection and
+  description.
+\newblock In \emph{IEEE/CVF Conference on Computer Vision and Pattern
+  Recognition Workshops (CVPRW)}, pages 224--236, 2018.
 
-\bibitem[Gallego et~al.(2022)Gallego, Delbr{\"u}ck, Orchard, Bartolozzi, Taba, Censi, Leutenegger, Davison, Conradt, Daniilidis, and Scaramuzza]{gallego2022survey}
-Guillermo Gallego, Tobi Delbr{\"u}ck, Garrick Orchard, Chiara Bartolozzi, Brian Taba, Andrea Censi, Stefan Leutenegger, Andrew~J. Davison, J{\"o}rg Conradt, Kostas Daniilidis, and Davide Scaramuzza.
+\bibitem[Gallego et~al.(2022)Gallego, Delbr{\"u}ck, Orchard, Bartolozzi, Taba,
+  Censi, Leutenegger, Davison, Conradt, Daniilidis, and
+  Scaramuzza]{gallego2022survey}
+Guillermo Gallego, Tobi Delbr{\"u}ck, Garrick Orchard, Chiara Bartolozzi, Brian
+  Taba, Andrea Censi, Stefan Leutenegger, Andrew~J. Davison, J{\"o}rg Conradt,
+  Kostas Daniilidis, and Davide Scaramuzza.
 \newblock Event-based vision: A survey.
-\newblock \emph{IEEE Transactions on Pattern Analysis and Machine Intelligence}, 44\penalty0 (1):\penalty0 154--180, 2022.
+\newblock \emph{IEEE Transactions on Pattern Analysis and Machine
+  Intelligence}, 44\penalty0 (1):\penalty0 154--180, 2022.
 
-\bibitem[Hidalgo-Carri{\'o} et~al.(2022)Hidalgo-Carri{\'o}, Gallego, and Scaramuzza]{eds}
+\bibitem[Hidalgo-Carri{\'o} et~al.(2022)Hidalgo-Carri{\'o}, Gallego, and
+  Scaramuzza]{eds}
 Javier Hidalgo-Carri{\'o}, Guillermo Gallego, and Davide Scaramuzza.
 \newblock Event-aided direct sparse odometry.
-\newblock In \emph{Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)}, pages 5771--5780, 2022.
+\newblock In \emph{Proceedings of the IEEE/CVF Conference on Computer Vision
+  and Pattern Recognition (CVPR)}, pages 5771--5780, 2022.
 
-\bibitem[Kim et~al.(2025)Kim, Kim, Zahreddine, Welge, Krishnan, Ma, and Wang]{kim2025privacy}
-Junho Kim, Young~Min Kim, Ramzi Zahreddine, Weston~A. Welge, Gurunandan Krishnan, Sizhuo Ma, and Jian Wang.
+\bibitem[Kim et~al.(2025)Kim, Kim, Zahreddine, Welge, Krishnan, Ma, and
+  Wang]{kim2025privacy}
+Junho Kim, Young~Min Kim, Ramzi Zahreddine, Weston~A. Welge, Gurunandan
+  Krishnan, Sizhuo Ma, and Jian Wang.
 \newblock Privacy-preserving visual localization with event cameras.
-\newblock \emph{IEEE Transactions on Image Processing}, 34:\penalty0 6215--6230, 2025.
+\newblock \emph{IEEE Transactions on Image Processing}, 34:\penalty0
+  6215--6230, 2025.
 
-\bibitem[Lagorce et~al.(2017)Lagorce, Orchard, Galluppi, Shi, and Benosman]{hots}
-Xavier Lagorce, Garrick Orchard, Francesco Galluppi, Bertram~E. Shi, and Ryad~B. Benosman.
-\newblock {HOTS}: A hierarchy of event-based time-surfaces for pattern recognition.
-\newblock \emph{IEEE Transactions on Pattern Analysis and Machine Intelligence}, 39\penalty0 (7):\penalty0 1346--1359, 2017.
+\bibitem[Lagorce et~al.(2017)Lagorce, Orchard, Galluppi, Shi, and
+  Benosman]{hots}
+Xavier Lagorce, Garrick Orchard, Francesco Galluppi, Bertram~E. Shi, and
+  Ryad~B. Benosman.
+\newblock {HOTS}: A hierarchy of event-based time-surfaces for pattern
+  recognition.
+\newblock \emph{IEEE Transactions on Pattern Analysis and Machine
+  Intelligence}, 39\penalty0 (7):\penalty0 1346--1359, 2017.
 
-\bibitem[Lindenberger et~al.(2023)Lindenberger, Sarlin, and Pollefeys]{lightglue}
+\bibitem[Lindenberger et~al.(2023)Lindenberger, Sarlin, and
+  Pollefeys]{lightglue}
 Philipp Lindenberger, Paul-Edouard Sarlin, and Marc Pollefeys.
 \newblock {LightGlue}: Local feature matching at light speed.
-\newblock In \emph{IEEE/CVF International Conference on Computer Vision (ICCV)}, pages 17581--17592, 2023.
+\newblock In \emph{IEEE/CVF International Conference on Computer Vision
+  (ICCV)}, pages 17581--17592, 2023.
 
-\bibitem[Mueggler et~al.(2017)Mueggler, Rebecq, Gallego, Delbruck, and Scaramuzza]{ecd}
-Elias Mueggler, Henri Rebecq, Guillermo Gallego, Tobi Delbruck, and Davide Scaramuzza.
-\newblock The event-camera dataset and simulator: Event-based data for pose estimation, visual odometry, and {SLAM}.
-\newblock \emph{The International Journal of Robotics Research}, 36\penalty0 (2):\penalty0 142--149, 2017.
+\bibitem[Mueggler et~al.(2017)Mueggler, Rebecq, Gallego, Delbruck, and
+  Scaramuzza]{ecd}
+Elias Mueggler, Henri Rebecq, Guillermo Gallego, Tobi Delbruck, and Davide
+  Scaramuzza.
+\newblock The event-camera dataset and simulator: Event-based data for pose
+  estimation, visual odometry, and {SLAM}.
+\newblock \emph{The International Journal of Robotics Research}, 36\penalty0
+  (2):\penalty0 142--149, 2017.
 
 \bibitem[Rebecq et~al.(2021)Rebecq, Ranftl, Koltun, and Scaramuzza]{e2vid}
 Henri Rebecq, Ren{\'e} Ranftl, Vladlen Koltun, and Davide Scaramuzza.
 \newblock High speed and high dynamic range video with an event camera.
-\newblock \emph{IEEE Transactions on Pattern Analysis and Machine Intelligence}, 43\penalty0 (6):\penalty0 1964--1980, 2021.
+\newblock \emph{IEEE Transactions on Pattern Analysis and Machine
+  Intelligence}, 43\penalty0 (6):\penalty0 1964--1980, 2021.
 
 \bibitem[Sarlin et~al.(2019)Sarlin, Cadena, Siegwart, and Dymczyk]{hloc}
 Paul-Edouard Sarlin, Cesar Cadena, Roland Siegwart, and Marcin Dymczyk.
 \newblock From coarse to fine: Robust hierarchical localization at large scale.
-\newblock In \emph{Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)}, pages 12708--12717, 2019.
+\newblock In \emph{Proceedings of the IEEE/CVF Conference on Computer Vision
+  and Pattern Recognition (CVPR)}, pages 12708--12717, 2019.
 
-\bibitem[Sarlin et~al.(2020)Sarlin, DeTone, Malisiewicz, and Rabinovich]{superglue}
+\bibitem[Sarlin et~al.(2020)Sarlin, DeTone, Malisiewicz, and
+  Rabinovich]{superglue}
 Paul-Edouard Sarlin, Daniel DeTone, Tomasz Malisiewicz, and Andrew Rabinovich.
 \newblock {SuperGlue}: Learning feature matching with graph neural networks.
-\newblock In \emph{Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)}, pages 4937--4946, 2020.
+\newblock In \emph{Proceedings of the IEEE/CVF Conference on Computer Vision
+  and Pattern Recognition (CVPR)}, pages 4937--4946, 2020.
 
 \bibitem[Sch{\"o}nberger and Frahm(2016)]{colmap}
 Johannes~L. Sch{\"o}nberger and Jan-Michael Frahm.
 \newblock Structure-from-motion revisited.
-\newblock In \emph{Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)}, pages 4104--4113, 2016.
+\newblock In \emph{Proceedings of the IEEE Conference on Computer Vision and
+  Pattern Recognition (CVPR)}, pages 4104--4113, 2016.
 
 \bibitem[Umeyama(1991)]{umeyama}
 Shinji Umeyama.
-\newblock Least-squares estimation of transformation parameters between two point patterns.
-\newblock \emph{IEEE Transactions on Pattern Analysis and Machine Intelligence}, 13\penalty0 (4):\penalty0 376--380, 1991.
+\newblock Least-squares estimation of transformation parameters between two
+  point patterns.
+\newblock \emph{IEEE Transactions on Pattern Analysis and Machine
+  Intelligence}, 13\penalty0 (4):\penalty0 376--380, 1991.
 
-\bibitem[Yi et~al.(2025)Yi, Shi, Jiang, Yang, Wang, Gu, Zhang, and Wang]{einexus}
-Zhonghua Yi, Hao Shi, Qi Jiang, Kailun Yang, Ze Wang, Diyang Gu, Yufan Zhang, and Kaiwei Wang.
-\newblock {EI-Nexus}: Towards unmediated and flexible inter-modality local feature extraction and matching for event-image data.
-\newblock In \emph{IEEE/CVF Winter Conference on Applications of Computer Vision (WACV)}, pages 1979--1988, 2025.
+\bibitem[Yi et~al.(2025)Yi, Shi, Jiang, Yang, Wang, Gu, Zhang, and
+  Wang]{einexus}
+Zhonghua Yi, Hao Shi, Qi Jiang, Kailun Yang, Ze Wang, Diyang Gu, Yufan Zhang,
+  and Kaiwei Wang.
+\newblock {EI-Nexus}: Towards unmediated and flexible inter-modality local
+  feature extraction and matching for event-image data.
+\newblock In \emph{IEEE/CVF Winter Conference on Applications of Computer
+  Vision (WACV)}, pages 1979--1988, 2025.
 
-\bibitem[Zhu et~al.(2018)Zhu, Thakur, {\"O}zaslan, Pfrommer, Kumar, and Daniilidis]{mvsec}
-Alex~Zihao Zhu, Dinesh Thakur, Tolga {\"O}zaslan, Bernd Pfrommer, Vijay Kumar, and Kostas Daniilidis.
-\newblock The multivehicle stereo event camera dataset: An event camera dataset for {3D} perception.
-\newblock \emph{IEEE Robotics and Automation Letters}, 3\penalty0 (3):\penalty0 2032--2039, 2018.
+\bibitem[Zhu et~al.(2018)Zhu, Thakur, {\"O}zaslan, Pfrommer, Kumar, and
+  Daniilidis]{mvsec}
+Alex~Zihao Zhu, Dinesh Thakur, Tolga {\"O}zaslan, Bernd Pfrommer, Vijay Kumar,
+  and Kostas Daniilidis.
+\newblock The multivehicle stereo event camera dataset: An event camera dataset
+  for {3D} perception.
+\newblock \emph{IEEE Robotics and Automation Letters}, 3\penalty0 (3):\penalty0
+  2032--2039, 2018.
 
 \end{thebibliography}

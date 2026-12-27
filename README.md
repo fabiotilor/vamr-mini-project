@@ -1,80 +1,93 @@
-# VAMR Mini-Project: Event Camera Relocalization
+# Event camera relocalization in RGB maps
 
-This repository contains the WP2 work for **Relocalizing an Event Camera in a Map Built from Ordinary Images**. The current validated localization baseline uses event count images or time surfaces, SuperPoint/LightGlue matching, an RGB-derived COLMAP map, HLoc/PyCOLMAP pose estimation, and ground-truth evaluation.
+This project compares event camera localization in sparse structure from motion maps built from ordinary RGB frames. The report evaluates E2VID reconstructions, count images and time surfaces with SuperPoint/LightGlue (WP2), and direct event to image matching with pretrained EI-Nexus (WP3), against an RGB localization reference (WP1). WP4 studies window length, illumination, motion, sequence properties and failure modes. The final paper and its figures are in [`report/report.pdf`](report/report.pdf); its LaTeX source is [`report/report.tex`](report/report.tex).
 
-The saved event localization experiment covers four queries at two timestamps from `01_peanuts_light`. It is a failure-analysis baseline, not a representative estimate of general event-camera localization performance. See [the WP2.6 report](WP2.6_FAILURE_ANALYSIS.md) and [dataset/specification audit](docs/PROJECT_AUDIT.md) for scope and limitations.
+Repository: [fabiotilor/vamr-mini-project](https://github.com/fabiotilor/vamr-mini-project/). The audited checkout was `main` at `2195c0ea2967688e41b3290253913f88bcab203e` and matched its locally recorded `origin/main` ref. The report describes the evaluated protocol and results; use it as the authority when reading the implementation.
 
-## Repository layout
+## Repository structure
 
-- `data/`: original archives and extracted sequence data, local only
-- `colmap/`: nested COLMAP checkout, build, and local user modifications
-- `hloc/`: nested HLoc checkout
-- `scripts/`: reproducibility entry points and analysis scripts
-- `docs/`: dataset and teammate handoff notes
-- `environment.yml`: the single Python environment specification
-- `WP2.6_FAILURE_ANALYSIS.md`: saved experiment results and failure diagnosis
+- `report/`: report source, bibliography, CVPR style files, generated figures, analysis scripts and tracked per query/summary CSV inputs.
+- `scripts/analysis/`: dataset evaluation, diagnostics and plotting tools, including `scripts/analysis/dataset/run_sequence_wp1_wp2.py` and `run_wp2_trailing_window_sweep.py`.
+- `notebook/`: WP1/WP2 and WP3 notebook implementation (`vamr_pipeline.ipynb`, `vamr_setup.ipynb`) and shared helpers.
+- `hloc/`: checked out HLoc source used by the project.
+- `results/`: tracked dataset-evaluation figures. The detailed EI-Nexus per sequence/window result tree is absent from `main`; it is present on the `luca` line at commit `decd77b` (see below).
+- `docs/`: dataset profiles and project documentation.
+- `environment.yml`: Python environment specification.
+- `dataset_evaluation_v1/`: local evaluation tooling and configuration. Some run outputs are on the external DATA drive, not tracked in Git.
+- `report/analysis/out/`: tracked evaluation exports consumed by the report analysis. The full raw datasets, maps, model weights and many large run artifacts are external.
 
-Root analysis scripts run from the repository root. Set `PYTHONPATH=hloc` when an operation imports HLoc, as shown below.
+## Environment and dependencies
 
-## Dataset download
+The checked in Conda specification is `environment.yml` (environment name `vamr-project`, Python 3.12). Its declared dependencies include NumPy, SciPy, pandas, matplotlib, h5py, Pillow, PyTorch/torchvision CUDA 12.8 wheels, Kornia, OpenCV, PyCOLMAP, Ceres, ONNX Runtime, Rerun and LightGlue. HLoc is imported from the checked out `hloc/` tree rather than installed as a separate package. The environment file is a specification, not proof that every environment can be resolved on every host.
 
-Dataset archives and extracted data are intentionally excluded from this Git repository; the root `.gitignore` ignores `data/`. Download only the EDS **Archive file** format from the [official EDS dataset page](https://rpg.ifi.uzh.ch/eds.html), not the much larger Pocolog or Rosbag formats. Extract the selected archive under the repository's `data/` directory.
+The report requires the CVPR style and bibliography files under `report/`; both are present. `latexmk` and a LaTeX distribution are needed to build the PDF. GPU execution is needed for the full feature extraction, E2VID and EI-Nexus localization paths. A compatible NVIDIA driver is needed for the CUDA PyTorch wheels; the environment file says the wheels bundle their CUDA runtime. Building the nested COLMAP checkout has separate C++ system dependencies. No lightweight clean-environment install was tested as part of this audit.
 
-Use these exact sequence subjects:
+## Data and external resources
 
-| Use | EDS subject / archive | Purpose |
-|---|---|---|
-| Required to reproduce this repository's saved baseline | `01_peanuts_light` (`01_peanuts_light.tgz`) | The current maps, queries, evaluations, and visualization scripts use this subject. Extract it as `data/01_peanuts_light/`. |
-| Recommended additional scene | `02_rocket_earth_light` (`02_rocket_earth_light.tgz`) | A distinct scene for extending the evaluation beyond Peanuts. |
-| Optional Peanuts contrast | `00_peanuts_dark` (`00_peanuts_dark.tgz`) **or** `08_peanuts_running` (`08_peanuts_running.tgz`) | Choose dark lighting or motion, respectively; neither is needed for the saved baseline. |
+No EDS recording archives or extracted EDS sequence files are tracked in Git. The official dataset page is [rpg.ifi.uzh.ch/eds.html](https://rpg.ifi.uzh.ch/eds.html). The DATA drive currently contains extracted `01_peanuts_light` source data at `/media/fabio/DATA/VAMR-mini-project/data/01_peanuts_light/` and all 16 named sequence directories at `/media/fabio/DATA/VAMR-mini-project/dataset_evaluation_v1/sequences/`. It also contains the WP2 trailing sweep at `/media/fabio/DATA/VAMR-mini-project/dataset_evaluation_v1/wp2_event_window_sweep_trailing_5_10_20_50_100ms_cam1/`, run5 outputs/config snapshots/logs under `final_hybrid_evaluation_00_15_run5_cam1_roff/`, and the E2VID checkpoint `dataset_evaluation_v1/assets/E2VID_lightweight.pth.tar`. These paths are machine specific and are not available to other clones automatically.
 
-Most analysis scripts currently hard-code `data/01_peanuts_light`. The other subjects are download recommendations only; adapt the data paths and validate each subject's calibration and ground truth before running the localization pipeline on them. Do not commit extracted datasets, archives, maps, or generated experiment outputs.
+The repository tracks derived EI-Nexus analysis exports in `report/analysis/out/`, but `main` does not contain the raw per sequence/window result tree `results/wp3_einexus_00_15/`. That tree is present on the `luca` line at commit `decd77b` and is required by the report analysis code for retrieval-pair provenance. `main` also lacks `docs/eds_sequence_profiles.csv`, which the report statistics/figure scripts read; it is present on the `luca` line at commit `f968e77`. No EI-Nexus checkpoint was found in the inspected repository or DATA-drive asset directory. The report identifies the model as `MVSEC_EI_SP_LG_ft_Stage2` (commit `292d8fd`); the checkpoint location and transfer method remain to be confirmed. E2VID weights are external. Treat both weights and all DATA-drive paths as prerequisites for rerunning the original pipeline.
 
-## Getting Started
+## Reproducing the report
 
-Install Conda or Miniconda, then create and activate the project environment:
+### Level 1: rebuild report artifacts from saved results
 
-```bash
-conda env create -f environment.yml
-conda activate vamr-project
-```
-
-To update an existing environment after `environment.yml` changes:
+The report’s main numerical exports are checked in under `report/analysis/out/`, and the report figures are checked in under `report/figures/`. The core summary scripts are:
 
 ```bash
-conda env update -f environment.yml --prune
+python report/analysis/allseq_stats.py
+python report/analysis/make_allseq_figures.py
+python report/analysis/make_failure_figure.py
+python report/make_figures.py
 ```
 
-The environment uses the `pytorch`, `nvidia`, and `conda-forge` channels with `nodefaults` and flexible channel priority. PyTorch 2.7.1 and torchvision 0.22.1 use the official CUDA 12.8 wheels because the Conda channels do not provide that requested combination. Those wheels bundle the CUDA runtime, so a system CUDA toolkit is not required; GPU execution still requires a compatible NVIDIA driver. CPU Ceres, ONNX Runtime, and PyCOLMAP builds are pinned to avoid incidental CUDA 13.x dependencies. OpenCV 5.1.0.95 is installed once from pip, and the Rerun SDK supplies the CLI in the same environment.
+These are inspection/regeneration commands, not safe in-place reproduction commands: scripts write files beneath `report/figures/`, and inputs are incomplete in a clean clone. `allseq_stats.py` requires `report/analysis/out/wp2_sweep_queries.csv`, `einexus_full_queries.csv`, EI-Nexus per sequence/window `retrieval_pairs.txt` files (absent from `main`, present on the `luca` line at `decd77b`), `docs/eds_sequence_profiles.csv` (absent from `main`, present on the `luca` line at `f968e77`), and `data/gt_only/<sequence>/images_timestamps.txt`. The DATA drive has sequence directories for all 16 EDS subjects, but the code expects a prepared layout below repository `data/`. `make_allseq_figures.py` also reads the GT timestamp files. `make_failure_figure.py` needs event/RGB images and map artifacts. `report/make_figures.py` needs the report’s expected representation image layout; its code explicitly skips the representations figure if those files are missing. Therefore the checked-in PDF and figures are the reliable lightweight viewing path; regenerating all report figures is not currently verified from a clean checkout.
 
-COLMAP's C++ build has separate system requirements. On Ubuntu, install the build tools and libraries required by the checked-out COLMAP version (CMake, C++ compiler, Ninja, Boost, Eigen, Ceres, and the selected GUI/graphics dependencies) before building it. The Python environment includes pycolmap but does not build the local COLMAP checkout. Preserve the nested COLMAP checkout and its local mapper changes.
+`report/analysis/allseq_stats.py` prints the report statistics; table values are embedded in `report/report.tex` rather than emitted as a generated LaTeX table. The scripts listed above should not be run against canonical output directories until their required input paths are supplied and output replacement is intended.
 
-## Reproduce the saved WP2 baseline
+### Level 2: rerun underlying experiments
 
-With the Conda environment active and local dataset/map artifacts available:
+The implementation entry points include `scripts/analysis/dataset/run_sequence_wp1_wp2.py`, `scripts/analysis/dataset/run_wp2_trailing_window_sweep.py`, `scripts/analysis/dataset/run_full_dataset_evaluation.py`, and the WP3 notebook `notebook/vamr_pipeline.ipynb`. The report’s WP1/WP2 sweep notes identify the experiment code at commit `6a5e6098acace0ebc6cc199eaf60345ad6fd6d01`, which is an ancestor of audited `main`. The final report also uses EI-Nexus results over 16 sequences and WP1/WP2 results over matching maps/queries. Saved outputs and configs are not by themselves sufficient to establish that a fresh full run will reproduce every intermediate artifact.
 
-```bash
-PYTHONPATH=hloc python scripts/analysis/evaluate_event_localization.py
-PYTHONPATH=hloc python scripts/analysis/diagnose_wp26_event_baseline.py --rgb-control-summary-only
-```
+Do not use `run_full_dataset_evaluation.py` as a lightweight report command: its default stage is `all` and it can execute dataset evaluation. Full runs require EDS data, maps, calibrated camera/ground truth inputs, external weights and GPU resources. The user-facing task requested no expensive rerun; no full experiment command is offered as verified here. Check the relevant script’s `--help` and input guards on the target machine before any run, and select a new output root so existing results are preserved.
 
-The first command recomputes pose error metrics from saved localizations. The second audits saved event results and summarizes saved RGB control outputs. Do not pass `--relocalize-rgb` unless deliberately rerunning matching/localization.
+## Report items and implementation mapping
 
-Event representation scripts are `scripts/analysis/build_event_representations.py` (counts and time surfaces) and `scripts/analysis/visualize_event_rgb.py` (polarity color composites). They write into `data/01_peanuts_light/` and require the full extracted sequence.
+The report contains three tables and six figures. Figure 2 is drawn directly with TikZ in `report/report.tex`; the other figures have the source mapping shown below. Table contents are LaTeX source values; `allseq_stats.py` is the corresponding statistics calculation, not a table writer.
 
-To create the report-oriented Rerun recording and play it (the previous recording is backed up after successful generation):
+| Report item | Report caption (verbatim text, with LaTeX references rendered) | Generating script/notebook | Required input | Output location |
+|---|---|---|---|---|
+| Table 1 (`tab:profiles`) | Measured properties of all EDS sequences: median brightness (0–255) and fraction of black pixels, SIFT keypoints per frame, gyroscope rate and GT speed (median/P95), event rate, fast parts (s from start). Thresholds: dark/bright: brightness <20/>100; low/high tex.: <250/>600 keypoints; fast rot.: rotation P95 >150°/s; fast trans.: median speed ≥1 m/s; trans. peaks: speed P95 ≥2 m/s; sparse/dense ev.: <5/>15 M/s; calm: rotation P95 <60°/s and speed <0.6 m/s; HDR by eye. *Map alignment check fails. | `report/analysis/allseq_stats.py` for report statistics; table typeset in `report/report.tex` | `docs/eds_sequence_profiles.csv` (on `luca` at `f968e77`), EDS profile measurements | `report/report.tex` |
+| Table 2 (`tab:aggregate`) | Each method at its best window, over the 242 queries of the 11 full-GT sequences. Success at 10 cm/5° with 95% Wilson interval; successes on the 14 scorable queries of 04, 05 and 12; median errors and P90 rotation error; successes at a strict (2 cm/1°) and a loose (1 m/10°) threshold. Bold: best event method. | `report/analysis/allseq_stats.py`; table typeset in `report/report.tex` | `report/analysis/out/wp2_sweep_queries.csv`, `einexus_full_queries.csv`, sequence profiles and EI-Nexus retrieval pairs | `report/report.tex` |
+| Table 3 (`tab:einfull`) | Successes per sequence (of 22) for the trailing windows t5/t10/t20/t50/t100. Bold: best window of each method; underlined: best event result of the sequence. Total over the 11 full-GT sequences; 10 and 15 fail the map alignment check. | `report/analysis/allseq_stats.py`; table typeset in `report/report.tex` | Same result exports as Table 2 | `report/report.tex` |
+| Figure 1 (`fig:repr`) | The problem. The map stores RGB frames (left column); the event camera must be localized from its events, shown as an E2VID reconstruction, a count image and a time surface, each at its best window. Two queries of 01_peanuts_light: calm (top) and inside the 20–23 s rotation burst (bottom). In the fast query, the RGB frame is blurred and the 20 ms count image shows thick, doubled edges. The count image fails there (21 cm, 5.7°), whereas the time surface (4.8 cm), E2VID (3.8 cm) and EI-Nexus (3.9 cm) succeed. | `report/make_figures.py` | RGB images and event representation images (external, expected below `data/01_peanuts_light/` and `data/wp2_sweep_00_15/`) | `report/figures/representations.pdf` |
+| Figure 2 (`fig:pipeline`) | Pipeline. WP1 builds an SfM map from RGB reference frames and aligns it to the ground truth with the reference cameras only. For each query, every method retrieves 10 candidate map images with NetVLAD from its own query image and matches against them. WP2 turns the events into an image and matches it with SuperPoint/LightGlue; WP3 matches the voxel grid directly with EI-Nexus. PnP-RANSAC uses the best covisibility cluster (WP1/WP2) or all candidates (WP3). Shaded steps follow the same procedure for all methods. | TikZ source in `report/report.tex`; no separate generator | None | Embedded in `report/report.pdf` |
+| Figure 3 (`fig:matrix`) | Success (green) or failure (red) of every GT-valid query of all sequences, one row per method at its best window. A triangle marks queries inside a fast part (Table 1). Failures cluster in time and are often shared between methods; on 13, every event method fails often. | `report/analysis/make_allseq_figures.py` | Inputs used by `allseq_stats.py`, profile CSV and GT timestamp files | `report/figures/allseq_success_matrix.pdf` |
+| Figure 4 (`fig:sweep`) | Success at 10 cm/5° against the trailing window length over the 11 full-GT sequences (242 queries, 95% Wilson bands). Circled: best window of each method. | `report/analysis/make_allseq_figures.py` | Inputs used by `allseq_stats.py`, profile CSV and GT timestamp files | `report/figures/allseq_window_sweep.pdf` |
+| Figure 5 (`fig:robust`) | Success with 95% Wilson intervals over all sequences. Left: the light (01, 02, 06) vs. dark or HDR (00, 03, 07) sequences of the same scenes, 66 queries each. Right: calm vs. fast queries. Each method at its best window. | `report/analysis/make_allseq_figures.py` | Inputs used by `allseq_stats.py`, profile CSV and GT timestamp files | `report/figures/allseq_robustness.pdf` |
+| Figure 6 (`fig:failures`) | Failure examples. Top: retrieval miss on 01/257. The 10 candidates retrieved from the count image lack the adjacent map image (d), and the top-1 (c) shows another view. RGB (a) and E2VID succeed; the count image (b) fails by 4.3 m, the time surface by 7.1 m and EI-Nexus by 24 cm. Bottom: sparse events on 05/10737 (21.6k events in 20 ms). Count image (e), time surface (f) and EI-Nexus miss by 1.1–1.3 m; E2VID (g) with its 1 s warm-up succeeds. | `report/analysis/make_failure_figure.py` | Result exports, map retrieval data, EDS RGB/event images and prepared map files | `report/figures/failure_examples.pdf` |
 
-```bash
-PYTHONPATH=hloc python scripts/analysis/visualize_wp2_rerun.py
-rerun data/01_peanuts_light/event_feature_test/wp26_diagnostics/wp2_queries.rrd
-```
+The report is built from its LaTeX source and checked in figures; exact commands to regenerate raw experiment outputs are not represented as a single self-contained workflow.
 
-In the recording, **green** cameras are the single ground-truth event-camera pose at each timestamp, **orange** cameras are count-image or time-surface estimates, and **muted blue** cameras show the RGB reference trajectory. Expand `world/event_localization` to compare poses; the `pose_comparisons` children draw center-to-center translation-error segments. Select query frame 500 or 1770 on the `query_frame` timeline to inspect that timestamp's pair of estimates and shared ground truth. The static overview always retains all six event-camera poses. Under `world/diagnostics`, each representation image is overlaid with exact saved PnP inlier pixels (green), outlier pixels (red), and the 4×4 grid, beside saved coverage, match-count, and pose-error statistics. Report screenshots, when captured, belong in `data/01_peanuts_light/event_feature_test/wp26_diagnostics/figures/`.
+## Expected outputs
 
-### Rerun visualization
+The tracked output set includes `report/report.pdf`, six referenced figure PDFs in `report/figures/`, and report analysis CSVs in `report/analysis/out/`. The detailed WP3 aggregate/per-query/config/retrieval files under `results/wp3_einexus_00_15/` are on the `luca` line at `decd77b`, not on `main`. The sequence profile CSV used for calculations is also absent from `main` and present on the `luca` line at `f968e77`. A LaTeX build produces `report/report.pdf`. Analysis scripts write figure files and may fail or skip when their external datasets, EI-Nexus retrieval files and representation images are absent.
 
-The frame 500 comparison below shows the ground-truth event-camera center in green alongside the COLMAP point cloud. The recording also includes the orange count-image and time-surface estimates and the RGB reference trajectory.
+## Branch and evidence notes
 
-![Rerun frame 500: ground-truth event-camera pose with the reconstructed point cloud](docs/images/wp2-rerun-frame-500.png)
+At audit time, `main` was clean at `2195c0ea2967688e41b3290253913f88bcab203e`, equal to local `origin/main`. It contains the report and derived report analysis exports, and the WP1/WP2 sweep implementation commit. It does not contain two inputs needed by the current report analysis: `results/wp3_einexus_00_15/` from `decd77b` (`Add EI-Nexus results for all EDS sequences 00-15 with window sweep`) and `docs/eds_sequence_profiles.csv` from `f968e77`. These exact files/trees are on the `luca` line; no code merge is implied, and nothing was merged in this audit. `fabio/run4-integration` is at `6a5e6098acace0ebc6cc199eaf60345ad6fd6d01`, an ancestor of `main`; it is not a source for files missing from `main`. The local `luca` ref at `5769ff783f98b22cdb99a5b8f5be4ce2371e766c` and `origin/luca` at `5be40560d316c156e489d3997d065d5f5532e68f` diverge from `main`; local `luca` is 3 commits behind its remote tracking ref. Branch refs were not fetched during the audit, so current GitHub state beyond those locally recorded refs is unverified.
 
-Data archives and derived reconstructions are intentionally excluded from Git. Locally available data, extraction state, evidence, and recommended next sequence are documented in [docs/PROJECT_AUDIT.md](docs/PROJECT_AUDIT.md). These setup instructions do not download or extract data.
+The final report in `main` is the comparison target. Its WP1/WP2 protocol specifies event-camera (cam1) ground truth and trailing windows `[t-L,t)` of 5, 10, 20, 50 and 100 ms (`report/report.tex`, Method and Localization protocol). The old report on `luca` is a different draft: it assumes cam0 and says the all-method shared protocol was incomplete. The implementation evidence also differs: `main:scripts/analysis/dataset/run_sequence_wp1_wp2.py` supports both explicit GT frame choices and trailing windows; the `luca` version defaults to rgb_cam0 and rejects other configured assumptions. The WP3 notebook on `main` contains the trailing 20 ms EI-Nexus path, and `report/analysis/einexus_sweep.sh` documents/implements the extended window run. The `luca` notebook and EI evaluator have changed behavior, including removal of the cam1 scoring adjustment in `report/analysis/einexus_full_evaluate.py`; they should not be copied as fixes for the final report without a separate review.
+
+| Component | Report specification | `main` | `luca` / `origin/luca` | `fabio/run4-integration` | Assessment |
+|---|---|---|---|---|---|
+| WP1/WP2 map and localization protocol | RGB-only hybrid SfM maps; matching query set; cam1 GT; trailing 5–100 ms windows; shared thresholds and evaluation | Current runner supports explicit cam1 and trailing-window configuration; sweep implementation is present | Runner now discloses/defaults to rgb_cam0; report draft is older and incomplete; sweep helper files are removed in branch diff | Contains the run4 sweep implementation at commit `6a5e609` used by the final report’s WP2 results | `main`: Match; `luca`: Mismatch; `fabio`: Match for the cited WP2 sweep code |
+| WP3 EI-Nexus implementation | Pretrained EI-Nexus voxel grid + mask, RGB map matching, 10 candidates, 3 px map-keypoint lift, trailing windows | Notebook has the trailing 20 ms implementation; the report sweep helper exists | Notebook has variants and per-window run support, but branch scoring/report uses the older cam0 assumption | Has the earlier single-window notebook, not the final full-window result tree | `main`: Match for implementation; `luca`: Unverified for executed final protocol; `fabio`: Missing full sweep results |
+| Final report’s table/figure inputs | Same 16 sequences and five trailing windows; profile CSV, WP1/WP2 and EI-Nexus per-query/retrieval artifacts | Derived report CSVs and final PDF/figures present; profile CSV and raw EI-Nexus result tree absent | Profile CSV and raw EI-Nexus per-window tree present | WP2 sweep code/results are historical ancestors; final report and EI-Nexus tree absent at that tip | `main`: Missing inputs; `luca`: Match for these artifacts, not for current report/code assumptions; `fabio`: Missing |
+| Provenance of originally executed runs | Logs/configs/checkpoints tie output to exact code/model revisions | Run5 metadata is external on DATA; WP2 sweep code commit is identified; EI model checkpoint/run checkout not established | Raw WP3 outputs/configs exist, but their checkpoint and relation to final report scoring remain to verify | Commit `6a5e609` is identified for WP2 sweep, but later final EI outputs are absent | All branches: Unverified in part |
+
+The exact generated inputs to review for `main` are the tree `results/wp3_einexus_00_15/` from `decd77b5d450414dcabafdc5fabdcdec4add07b5` and `docs/eds_sequence_profiles.csv` plus `docs/EDS_SEQUENCE_PROFILES.md` from `f968e770db1a14d395c481fa9a18c19750256d62`. No pipeline-code merge is recommended by this audit. See `TODO_LUCA.md` for verification steps. The checked-in final report analysis CSVs support the reported values, but complete regeneration and original model/code provenance are not established on `main`.
+
+`report/README.md` describes a former path and some inputs as being on a GPU machine. The DATA drive currently has a later-named WP2 sweep result tree locally, while the report’s expected prepared `data/wp2_sweep_00_15/` tree is not present in this checkout. Match those artifacts and metadata before calling regeneration complete. The report’s result exports support its published tables, but raw run provenance does not record enough evidence here to prove the precise checkout and model checkpoint used for every experiment. See [`TODO_LUCA.md`](TODO_LUCA.md) for the requested handover.
+
+Audit checks on this checkout: `python report/analysis/allseq_stats.py` was run and stopped with `FileNotFoundError` for `results/wp3_einexus_00_15/primary/00_peanuts_dark/t5ms/retrieval_pairs.txt`. The LaTeX build command was checked, but `latexmk` is not installed, and no `pdflatex`, `xelatex`, `lualatex` or `tectonic` executable is available. `pdfinfo report/report.pdf` reports eight pages for the existing checked-in PDF; the PDF could not be rebuilt after adding the source hyperlink, so its new page count and link annotation remain unverified. No experiment or figure-generation command was run.
