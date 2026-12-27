@@ -1,0 +1,10 @@
+sequence,WP1_RGB,WP2_E2VID,WP2_count,WP2_time_surface,WP3_EINexus_c10ms,WP3_EINexus_t20ms
+00_peanuts_dark,22,22,22,22,19,22
+01_peanuts_light,22,22,21,21,20,21
+02_rocket_earth_light,20,22,18,19,20,19
+03_rocket_earth_dark,22,22,22,20,11,16
+04_floor_loop,3,3,3,3,3,3
+05_rpg_building,5,5,3,4,0,0
+06_ziggy_and_fuzz,22,21,21,21,15,19
+07_ziggy_and_fuzz_hdr,22,22,19,18,15,19
+08_peanuts_running,22,22,22,22,18,21

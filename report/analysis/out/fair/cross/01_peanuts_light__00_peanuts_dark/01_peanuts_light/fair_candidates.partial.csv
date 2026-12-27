@@ -1,0 +1,3 @@
+sequence,frame,candidates,retrieval_seconds
+00_peanuts_dark,1,frame_0000001445.png frame_0000001425.png frame_0000000085.png frame_0000001735.png frame_0000000065.png frame_0000000055.png frame_0000001710.png frame_0000000060.png frame_0000000090.png frame_0000000070.png,0.29554175000521354
+00_peanuts_dark,47,frame_0000001550.png frame_0000001600.png frame_0000001695.png frame_0000001525.png frame_0000001540.png frame_0000001615.png frame_0000001595.png frame_0000001545.png frame_0000001590.png frame_0000001450.png,1.3452265829837415

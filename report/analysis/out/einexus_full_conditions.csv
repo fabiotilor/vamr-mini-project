@@ -1,0 +1,21 @@
+pair,label,first,second,fisher_p
+light vs dark (01/00),EI-Nexus c10ms,20,19,1.0
+light vs dark (01/00),EI-Nexus t20ms,21,22,1.0
+light vs dark (01/00),WP2_E2VID,22,22,1.0
+light vs dark (01/00),WP2_count,21,22,1.0
+light vs dark (01/00),WP1_RGB,22,22,1.0
+light vs dark (02/03),EI-Nexus c10ms,20,11,0.006844905029817112
+light vs dark (02/03),EI-Nexus t20ms,19,16,0.45655263012041225
+light vs dark (02/03),WP2_E2VID,22,22,1.0
+light vs dark (02/03),WP2_count,18,22,0.10777084515031196
+light vs dark (02/03),WP1_RGB,21,22,1.0
+normal vs HDR (06/07),EI-Nexus c10ms,15,15,1.0
+normal vs HDR (06/07),EI-Nexus t20ms,19,19,1.0
+normal vs HDR (06/07),WP2_E2VID,21,22,1.0
+normal vs HDR (06/07),WP2_count,21,19,0.606920022688599
+normal vs HDR (06/07),WP1_RGB,22,22,1.0
+slow vs fast translation (01/08),EI-Nexus c10ms,20,18,0.664034207426153
+slow vs fast translation (01/08),EI-Nexus t20ms,21,21,1.0
+slow vs fast translation (01/08),WP2_E2VID,22,22,1.0
+slow vs fast translation (01/08),WP2_count,21,22,1.0
+slow vs fast translation (01/08),WP1_RGB,22,22,1.0
