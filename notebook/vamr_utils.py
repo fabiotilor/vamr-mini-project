@@ -180,6 +180,44 @@ def colmap_camera_to_world(image):
     return -R_wc @ t_cw, R_wc
 
 
+def event_query_camera(calibration: dict) -> dict:
+    """Return query-side event camera model from parsed or notebook cam1 data."""
+    cam = calibration.get("cam1", calibration)
+    params = cam.get("colmap_opencv", cam.get("params"))
+    if params is None and "cam1_opencv" in calibration:
+        params = calibration["cam1_opencv"]
+    if params is None:
+        raise ValueError("cam1 OpenCV parameters are missing")
+    params = list(params)
+    if len(params) != 8:
+        raise ValueError(f"cam1 OpenCV model requires 8 parameters, got {len(params)}")
+    width, height = cam["size"]
+    if int(width) <= 0 or int(height) <= 0:
+        raise ValueError("cam1 image dimensions must be positive")
+    fx, fy, cx, cy, *dist = params
+    K = cam.get("K", [[fx, 0, cx], [0, fy, cy], [0, 0, 1]])
+    distortion = cam.get("dist", dist)
+    return {"camera_name": "cam1", "width": int(width), "height": int(height),
+            "K": np.asarray(K, dtype=float).copy(),
+            "dist": np.asarray(distortion, dtype=float).copy(),
+            "colmap_opencv": params}
+
+
+def rgb_world_pose_to_event(center_W_rgb, rotation_W_rgb: Rotation, T_event_rgb):
+    """Convert T_W_cam0 to T_W_cam1 once, using T_cam1_cam0 calibration."""
+    from ground_truth import rgb_pose_to_event
+    return rgb_pose_to_event(center_W_rgb, rotation_W_rgb, T_event_rgb)
+
+
+def event_pnp_pose_to_world(cam_from_world):
+    """Invert COLMAP's T_cam1_world result to T_world_cam1 (camera-to-world)."""
+    rotation_event_world = cam_from_world.rotation
+    translation_event_world = np.asarray(cam_from_world.translation, dtype=float)
+    rotation_world_event = rotation_event_world.inv()
+    center_world_event = -rotation_world_event.apply(translation_event_world)
+    return center_world_event, rotation_world_event
+
+
 def pose_from_hloc_line(qw, qx, qy, qz, tx, ty, tz):
     """hloc results line (world-to-camera, COLMAP quaternion w,x,y,z) -> (C, R_wc)."""
     R_cw = Rotation.from_quat([qx, qy, qz, qw]).as_matrix()

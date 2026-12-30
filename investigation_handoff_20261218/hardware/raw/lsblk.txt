@@ -1,0 +1,32 @@
+NAME   MODEL                        SIZE ROTA TYPE FSTYPE   MOUNTPOINT
+loop0                                 4K    1 loop squashfs /snap/bare/5
+loop1                              61.6M    1 loop squashfs /snap/cmake/1587
+loop2                                74M    1 loop squashfs /snap/core22/3129
+loop3                                74M    1 loop squashfs /snap/core22/3177
+loop4                              66.8M    1 loop squashfs /snap/core24/2307
+loop5                             286.4M    1 loop squashfs /snap/firefox/9269
+loop6                             287.3M    1 loop squashfs /snap/firefox/9322
+loop7                             505.1M    1 loop squashfs /snap/gnome-42-2204/176
+loop8                             531.5M    1 loop squashfs /snap/gnome-42-2204/263
+loop9                               616M    1 loop squashfs /snap/gnome-46-2404/184
+loop10                             91.7M    1 loop squashfs /snap/gtk-common-themes/1535
+loop11                              402M    1 loop squashfs /snap/mesa-2404/1839
+loop12                             12.9M    1 loop squashfs /snap/snap-store/1113
+loop13                             11.6M    1 loop squashfs /snap/snap-store/1468
+loop14                             44.7M    1 loop squashfs /snap/snapd/28254
+loop15                             32.5M    1 loop squashfs /snap/snapd/28332
+loop16                              500K    1 loop squashfs /snap/snapd-desktop-integration/178
+loop17                              828K    1 loop squashfs /snap/snapd-desktop-integration/391
+sda    KINGSTON RBU-SMS100S3128GA 119.2G    0 disk          
+├─sda1                              600M    0 part ntfs     
+├─sda2                              100M    0 part vfat     /boot/efi
+├─sda3                              128M    0 part          
+├─sda4                            117.6G    0 part ntfs     
+└─sda5                              878M    0 part ntfs     
+sdb    WDC WD10EZEX-21M2NA0       931.5G    1 disk          
+├─sdb1                            734.7G    1 part ntfs     /media/fabio/DATA
+├─sdb2                               21G    1 part ntfs     
+├─sdb3                              513M    1 part vfat     
+└─sdb4                            175.3G    1 part ext4     /
+sdc    Multi-Card                     0B    1 disk          
+sr0    MATSHITADVD-RAM UJ8E0       1024M    1 rom           

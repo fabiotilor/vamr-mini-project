@@ -1,0 +1,17 @@
+sequence,rows,groundtruth_valid_rows,groundtruth_invalid_rows,alignment_unavailable
+00_peanuts_dark,88,88,0,False
+01_peanuts_light,88,88,0,False
+02_rocket_earth_light,88,88,0,False
+03_rocket_earth_dark,88,88,0,False
+04_floor_loop,88,16,72,False
+05_rpg_building,88,20,68,False
+06_ziggy_and_fuzz,88,88,0,False
+07_ziggy_and_fuzz_hdr,88,88,0,False
+08_peanuts_running,88,88,0,False
+09_ziggy_flying_pieces,88,88,0,False
+10_office,88,0,88,True
+11_all_characters,88,88,0,False
+12_floor_eight_loop,88,20,68,False
+13_airplane,88,88,0,False
+14_ziggy_in_the_arena,88,88,0,False
+15_apartment_day,88,0,88,True

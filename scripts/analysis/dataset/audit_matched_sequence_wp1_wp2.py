@@ -270,8 +270,15 @@ def main() -> None:
             if any(len(x) != 2 or x[0] != qname for x in pair_lines):
                 raise ValueError(f"Malformed query/reference pair list for {method}/{qname}")
             refs = [x[1] for x in pair_lines]
-            if len(refs) != len(registered_refs) or set(refs) != registered_refs or len(set(refs)) != len(refs):
-                raise ValueError(f"{method}/{qname} was not paired exactly once with every registered reference")
+            expected_candidates = min(10, len(registered_refs))
+            if (len(refs) != expected_candidates
+                    or len(set(refs)) != len(refs)
+                    or not set(refs).issubset(registered_refs)):
+                raise ValueError(
+                    f"{method}/{qname} must contain exactly {expected_candidates} "
+                    "unique NetVLAD candidates from the registered reference set; "
+                    f"found {len(refs)} candidates"
+                )
             per_query_pairs[frame] = set(refs)
 
             with h5py.File(qdir / "query_superpoint.h5", "r") as features:
@@ -323,17 +330,21 @@ def main() -> None:
 
         if common_queries is None:
             common_queries = set(per_query_pairs)
-            common_pair_sets = per_query_pairs
-        elif set(per_query_pairs) != common_queries or per_query_pairs != common_pair_sets:
-            raise ValueError(f"Per-query exhaustive pair sets differ across methods for {method}")
+        elif set(per_query_pairs) != common_queries:
+            raise ValueError(f"Query frames differ across methods for {method}")
 
         method_reports[method] = {
             "queries": len(result_rows), "poses_returned": len(returned_names),
             "return_rate": len(returned_names) / len(result_rows),
-            "per_query_reference_pair_count": len(registered_refs),
-            "exhaustive_pairs_validated": len(result_rows) * len(registered_refs),
+            "query_retrieval": "NetVLAD top-10, independently per modality",
+            "per_query_reference_pair_count": min(10, len(registered_refs)),
+            "retrieved_query_reference_pairs_validated": sum(
+                len(refs) for refs in per_query_pairs.values()
+            ),
             "feature_groups_validated": len(result_rows),
-            "match_groups_validated": len(result_rows) * len(registered_refs),
+            "match_groups_validated": sum(
+                len(refs) for refs in per_query_pairs.values()
+            ),
             "inliers_returned_pose_min_median_mean_max": ([int(min(inliers)), float(np.median(inliers)),
                 float(np.mean(inliers)), int(max(inliers))] if inliers else []),
             "localization_runtime_per_query_seconds_median_p95": ([float(np.median(runtimes)),
@@ -356,7 +367,10 @@ def main() -> None:
         "registered_reference_set_identical_across_methods": True,
         "map_pair_generation": pair_stats,
         "map_pairs_validated": len(pair_rows),
-        "all_queries_paired_to_every_registered_reference": True,
+        "query_retrieval_policy": "independent_netvlad_top_k",
+        "query_retrieval_top_k": 10,
+        "all_query_candidates_in_registered_reference_set": True,
+        "query_candidate_sets_may_differ_across_methods": True,
         "intrinsics_validated_by_modality": True,
         "finite_poses_and_normalized_quaternions": True,
         "pnp_inliers_match_saved_logs": True,

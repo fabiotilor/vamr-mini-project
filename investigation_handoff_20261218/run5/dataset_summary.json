@@ -1,0 +1,238 @@
+{
+  "source_run": "/media/fabio/DATA/VAMR-mini-project/dataset_evaluation_v1/final_hybrid_evaluation_00_15_run5_cam1_roff",
+  "sequence_count": 16,
+  "method_names": [
+    "WP1_RGB",
+    "WP2_E2VID",
+    "WP2_count",
+    "WP2_time_surface"
+  ],
+  "query_row_count": 1408,
+  "evaluation_threshold": {
+    "position_error_m": 0.1,
+    "rotation_error_deg": 5.0
+  },
+  "aggregation_conventions": {
+    "success_denominator": "groundtruth_valid rows",
+    "error_percentiles": "valid-ground-truth rows with returned poses and finite errors",
+    "unavailable_ground_truth": "excluded from localization success denominator",
+    "runtime": "median and P95 over rows with runtime_seconds available",
+    "dataset_metrics": "pooled query rows, not an unweighted average of sequence rates"
+  },
+  "modality_summary": [
+    {
+      "method": "WP1_RGB",
+      "attempted_rows": 352,
+      "groundtruth_valid": 256,
+      "groundtruth_rejected_or_unavailable": 96,
+      "localization_returned_known": 256,
+      "localization_returned": 256,
+      "localization_return_rate_among_valid_gt": 1.0,
+      "successful_0p10m_5deg": 254,
+      "success_rate_among_valid_gt": 0.9921875,
+      "error_samples": 256,
+      "position_error_m": {
+        "median": 0.011656596601957595,
+        "p95": 0.035318829411820865
+      },
+      "rotation_error_deg": {
+        "median": 0.5046629248818164,
+        "p95": 1.2160048389318812
+      },
+      "runtime_samples": 308,
+      "runtime_seconds": {
+        "median": 0.9930633465005485,
+        "p95": 1.3869531911022932
+      }
+    },
+    {
+      "method": "WP2_E2VID",
+      "attempted_rows": 352,
+      "groundtruth_valid": 256,
+      "groundtruth_rejected_or_unavailable": 96,
+      "localization_returned_known": 256,
+      "localization_returned": 256,
+      "localization_return_rate_among_valid_gt": 1.0,
+      "successful_0p10m_5deg": 241,
+      "success_rate_among_valid_gt": 0.94140625,
+      "error_samples": 256,
+      "position_error_m": {
+        "median": 0.020699882581467544,
+        "p95": 0.11325024910384528
+      },
+      "rotation_error_deg": {
+        "median": 0.5433627814618089,
+        "p95": 1.34458275831342
+      },
+      "runtime_samples": 308,
+      "runtime_seconds": {
+        "median": 10.115506367000307,
+        "p95": 10.63904835889898
+      }
+    },
+    {
+      "method": "WP2_count",
+      "attempted_rows": 352,
+      "groundtruth_valid": 256,
+      "groundtruth_rejected_or_unavailable": 96,
+      "localization_returned_known": 256,
+      "localization_returned": 255,
+      "localization_return_rate_among_valid_gt": 0.99609375,
+      "successful_0p10m_5deg": 182,
+      "success_rate_among_valid_gt": 0.7109375,
+      "error_samples": 255,
+      "position_error_m": {
+        "median": 0.03198133335447024,
+        "p95": 4.802298941729691
+      },
+      "rotation_error_deg": {
+        "median": 0.7762936004283182,
+        "p95": 128.14283510850848
+      },
+      "runtime_samples": 308,
+      "runtime_seconds": {
+        "median": 1.1586841314983758,
+        "p95": 1.6426870767993023
+      }
+    },
+    {
+      "method": "WP2_time_surface",
+      "attempted_rows": 352,
+      "groundtruth_valid": 256,
+      "groundtruth_rejected_or_unavailable": 96,
+      "localization_returned_known": 256,
+      "localization_returned": 256,
+      "localization_return_rate_among_valid_gt": 1.0,
+      "successful_0p10m_5deg": 168,
+      "success_rate_among_valid_gt": 0.65625,
+      "error_samples": 256,
+      "position_error_m": {
+        "median": 0.03793934283773692,
+        "p95": 8.866267827124705
+      },
+      "rotation_error_deg": {
+        "median": 0.8982235009370101,
+        "p95": 141.62865278004966
+      },
+      "runtime_samples": 308,
+      "runtime_seconds": {
+        "median": 1.1629592970007252,
+        "p95": 1.6073559137479605
+      }
+    }
+  ],
+  "groundtruth_availability": [
+    {
+      "sequence": "00_peanuts_dark",
+      "rows": 88,
+      "groundtruth_valid_rows": 88,
+      "groundtruth_invalid_rows": 0,
+      "alignment_unavailable": false
+    },
+    {
+      "sequence": "01_peanuts_light",
+      "rows": 88,
+      "groundtruth_valid_rows": 88,
+      "groundtruth_invalid_rows": 0,
+      "alignment_unavailable": false
+    },
+    {
+      "sequence": "02_rocket_earth_light",
+      "rows": 88,
+      "groundtruth_valid_rows": 88,
+      "groundtruth_invalid_rows": 0,
+      "alignment_unavailable": false
+    },
+    {
+      "sequence": "03_rocket_earth_dark",
+      "rows": 88,
+      "groundtruth_valid_rows": 88,
+      "groundtruth_invalid_rows": 0,
+      "alignment_unavailable": false
+    },
+    {
+      "sequence": "04_floor_loop",
+      "rows": 88,
+      "groundtruth_valid_rows": 16,
+      "groundtruth_invalid_rows": 72,
+      "alignment_unavailable": false
+    },
+    {
+      "sequence": "05_rpg_building",
+      "rows": 88,
+      "groundtruth_valid_rows": 20,
+      "groundtruth_invalid_rows": 68,
+      "alignment_unavailable": false
+    },
+    {
+      "sequence": "06_ziggy_and_fuzz",
+      "rows": 88,
+      "groundtruth_valid_rows": 88,
+      "groundtruth_invalid_rows": 0,
+      "alignment_unavailable": false
+    },
+    {
+      "sequence": "07_ziggy_and_fuzz_hdr",
+      "rows": 88,
+      "groundtruth_valid_rows": 88,
+      "groundtruth_invalid_rows": 0,
+      "alignment_unavailable": false
+    },
+    {
+      "sequence": "08_peanuts_running",
+      "rows": 88,
+      "groundtruth_valid_rows": 88,
+      "groundtruth_invalid_rows": 0,
+      "alignment_unavailable": false
+    },
+    {
+      "sequence": "09_ziggy_flying_pieces",
+      "rows": 88,
+      "groundtruth_valid_rows": 88,
+      "groundtruth_invalid_rows": 0,
+      "alignment_unavailable": false
+    },
+    {
+      "sequence": "10_office",
+      "rows": 88,
+      "groundtruth_valid_rows": 0,
+      "groundtruth_invalid_rows": 88,
+      "alignment_unavailable": true
+    },
+    {
+      "sequence": "11_all_characters",
+      "rows": 88,
+      "groundtruth_valid_rows": 88,
+      "groundtruth_invalid_rows": 0,
+      "alignment_unavailable": false
+    },
+    {
+      "sequence": "12_floor_eight_loop",
+      "rows": 88,
+      "groundtruth_valid_rows": 20,
+      "groundtruth_invalid_rows": 68,
+      "alignment_unavailable": false
+    },
+    {
+      "sequence": "13_airplane",
+      "rows": 88,
+      "groundtruth_valid_rows": 88,
+      "groundtruth_invalid_rows": 0,
+      "alignment_unavailable": false
+    },
+    {
+      "sequence": "14_ziggy_in_the_arena",
+      "rows": 88,
+      "groundtruth_valid_rows": 88,
+      "groundtruth_invalid_rows": 0,
+      "alignment_unavailable": false
+    },
+    {
+      "sequence": "15_apartment_day",
+      "rows": 88,
+      "groundtruth_valid_rows": 0,
+      "groundtruth_invalid_rows": 88,
+      "alignment_unavailable": true
+    }
+  ]
+}
