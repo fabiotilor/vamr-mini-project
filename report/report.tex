@@ -29,7 +29,7 @@
 \maketitle
 
 \begin{abstract}
-Event cameras keep working under fast motion and in poor light, but the maps used for relocalization are built from ordinary images. How to match events to such a map best is unclear, because existing methods were tested in different pipelines and on different tasks. We relocalize an event camera in sparse structure-from-motion (SfM) maps built only from RGB frames, and compare two strategies on all 16 sequences of the EDS dataset. The first converts the events into an image (an E2VID reconstruction, a count image or a time surface) and matches it with SuperPoint and LightGlue. The second matches the events directly to the map images with the pretrained EI-Nexus. All methods localize the same queries and retrieve their candidate map images from their own query image. We sweep the event window of every method from 5 to 100\,ms and study the effect of light, motion and scene properties. For queries close to the mapped views, reconstruction is the most reliable strategy: on the 11 sequences with full ground truth, E2VID localizes 95\,\% of the queries within 10\,cm and 5$^\circ$, close to the 100\,\% of the RGB frame itself. EI-Nexus reaches 79\,\%, which is not significantly better than a simple count image (75\,\%).
+Event cameras keep working under fast motion and in poor light, but the maps used for relocalization are built from ordinary images. How to match events to such a map best is unclear, because existing methods were tested in different pipelines and on different tasks. We relocalize an event camera in sparse structure-from-motion (SfM) maps built only from RGB frames, and compare two strategies on all 16 sequences of the EDS dataset. The first converts the events into an image (an E2VID reconstruction, a count image or a time surface) and matches it with SuperPoint and LightGlue. The second matches the events directly to the map images with the pretrained EI-Nexus. All methods localize the same queries and retrieve their candidate map images from their own query image. We sweep the event window of every method from 5 to 100\,ms and study the effect of light, motion and scene properties. For queries close to the mapped views, reconstruction is the most reliable strategy: on the 11 sequences with full ground truth, E2VID localizes 95\,\% of the queries within 10\,cm and 5$^\circ$, close to the 100\,\% of the RGB frame itself. EI-Nexus reaches 79\,\%, which is not significantly better than a simple count image (75\,\%). When dark or HDR recordings are localized in the map of a separate light recording, E2VID still solves 82\,\% of the queries, the other event methods at most 26\,\%. E2VID is also the slowest method, at 3.4\,s per query.
 \end{abstract}
 
 % ---------------------------------------------------------------------------
@@ -50,7 +50,7 @@ Kim \etal~\cite{kim2025privacy} showed that a standard structure-based pipeline 
 
 Three challenges follow: the query must be matched across modalities twice (retrieval and keypoints); the event window trades signal against blur; and pipelines usually differ in retrieval, window and solver, which makes methods hard to compare.
 
-We address these challenges with a comparison on all 16 sequences of the EDS dataset~\cite{eds}. We build one RGB-only map per sequence and localize the event camera with four methods on the same maps and queries, each with the same five event windows. Every method retrieves its candidates from its own query image and is scored by the same evaluation (Fig.~\ref{fig:pipeline}). We find that E2VID is nearly as reliable as RGB for almost any window, that the other event methods depend strongly on the window, and that retrieval from event data decides many failures. The project's work packages map onto this paper as follows: the RGB map (WP1, Sec.~\ref{sec:map}), events converted into images (WP2, Sec.~\ref{sec:wp2}), direct matching with EI-Nexus (WP3, Sec.~\ref{sec:wp3}) and the robustness study (WP4, Sec.~\ref{sec:wp4}).
+We address these challenges with a comparison on all 16 sequences of the EDS dataset~\cite{eds}. We build one RGB-only map per sequence and localize the event camera with four methods on the same maps and queries, each with the same five event windows. Every method retrieves its candidates from its own query image and is scored by the same evaluation (Fig.~\ref{fig:pipeline}). We find that E2VID is nearly as reliable as RGB for almost any window, that the other event methods depend strongly on the window, and that retrieval from event data decides many failures. A cross-sequence test, with the map from a light recording and the queries from a dark one, separates the methods much further, and a runtime comparison shows what the reconstruction costs. The project's work packages map onto this paper as follows: the RGB map (WP1, Sec.~\ref{sec:map}), events converted into images (WP2, Sec.~\ref{sec:wp2}), direct matching with EI-Nexus (WP3, Sec.~\ref{sec:wp3}) and the robustness study (WP4, Sec.~\ref{sec:wp4}).
 
 % ---------------------------------------------------------------------------
 \section{Related work}
@@ -301,6 +301,32 @@ The two ends of the sweep fail for opposite reasons:
 \label{fig:robust}
 \end{figure*}
 
+\subsection{Runtime}
+\label{sec:runtime}
+
+Direct matching is motivated by the cost of the reconstruction, so we time every step on one machine (NVIDIA RTX 3070, 8\,GB; AMD Ryzen 5 3600), with all networks in memory (Table~\ref{tab:runtime}).
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Median runtime per query in seconds (22 queries of \seq{01\_peanuts\_light}, best windows). Input: event image or voxel grid; for E2VID including the 1\,s warm-up. Medians of the steps need not add up to the median total.}
+\label{tab:runtime}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Method & Input & Retrieval & Matching & Pose & Total \\
+\midrule
+RGB reference & --   & 0.30 & 0.59 & 0.13 & 1.01 \\
+Time surface  & 0.04 & 0.31 & 0.64 & 0.09 & 1.11 \\
+Count image   & 0.04 & 0.31 & 0.66 & 0.13 & 1.14 \\
+EI-Nexus      & 0.08 & 0.31 & 1.33 & 0.03 & 1.76 \\
+E2VID         & 2.26 & 0.31 & 0.68 & 0.13 & 3.39 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+EI-Nexus takes about half the time of E2VID, but 1.5 times that of a count image. It extracts keypoints from every candidate map image again, whereas the SuperPoint keypoints of the map are precomputed; caching them would narrow the gap. The cost of E2VID is the warm-up: about 22\,ms per 10\,ms of events, so our implementation could not run continuously in real time on this GPU. The code is not optimized, and EI-Nexus runs in a different implementation than the other methods, so small differences should not be over-interpreted.
+
 % ---------------------------------------------------------------------------
 \section{WP4: Robustness and discussion}
 \label{sec:wp4}
@@ -309,7 +335,7 @@ We group the results by light, motion and scene properties. The groupings are po
 
 \subsection{Illumination}
 
-Low light and HDR do not hurt any method measurably. Over the three same-scene pairs (Fig.~\ref{fig:robust}, left), every method localizes the dark and HDR sequences as well as their light partners (of 66 queries: E2VID 66 vs.\ 64, count images 56 vs.\ 52, time surfaces 48 vs.\ 47, EI-Nexus 57 vs.\ 59; $p\geq0.5$).
+Within a recording, low light and HDR do not hurt any method measurably. Over the three same-scene pairs (Fig.~\ref{fig:robust}, left), every method localizes the dark and HDR sequences as well as their light partners (of 66 queries: E2VID 66 vs.\ 64, count images 56 vs.\ 52, time surfaces 48 vs.\ 47, EI-Nexus 57 vs.\ 59; $p\geq0.5$).
 
 \begin{itemize}
   \item \textbf{The RGB map survives low light.} The dark maps register 100\,\% (00) and 98\,\% (03) of their reference frames, and the RGB queries succeed on 44 of 44.
@@ -323,6 +349,32 @@ Low light and HDR do not hurt any method measurably. Over the three same-scene p
 \caption{Failure examples. Top: retrieval miss on 01/257. The 10 candidates retrieved from the count image lack the adjacent map image (d), and the top-1 (c) shows another view. RGB (a) and E2VID succeed; the count image (b) fails by 4.3\,m, the time surface by 7.1\,m and EI-Nexus by 24\,cm. Bottom: sparse events on 05/10737 (21.6k events in 20\,ms). Count image (e), time surface (f) and EI-Nexus miss by 1.1--1.3\,m; E2VID (g) with its 1\,s warm-up succeeds.}
 \label{fig:failures}
 \end{figure*}
+
+\subsection{Cross-sequence localization}
+\label{sec:cross}
+
+So far, map and queries come from the same recording. We now localize the 22 queries of each dark or HDR sequence in the map of its light partner (01 $\rightarrow$ 00, 02 $\rightarrow$ 03, 06 $\rightarrow$ 07), with the same maps and windows. The map is aligned with the light reference cameras only, and the queries are scored against the GT of their own sequence. This requires a common world frame: after each map is aligned to its own GT, the 3D points of the two maps agree to about 2\,cm (median nearest-neighbour distance) for all three pairs. The queries are now a median of 18\,cm and 19$^\circ$ away from the nearest map camera, against 2\,cm and 1$^\circ$ before.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Cross-sequence test: successes at 10\,cm\,/\,5$^\circ$ of dark or HDR queries in the map of the light sequence (22 queries per pair, best windows of Table~\ref{tab:aggregate}). Last column: the same 66 queries in the map of their own sequence.}
+\label{tab:cross}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Method & 01$\rightarrow$00 & 02$\rightarrow$03 & 06$\rightarrow$07 & Total (66) & Own map \\
+\midrule
+RGB reference & 18 & 19 & 21 & 58 & 66 \\
+E2VID         & \textbf{20} & \textbf{14} & \textbf{20} & \textbf{54} & 66 \\
+Count image   & 6 & 2 & 9 & 17 & 56 \\
+Time surface  & 2 & 0 & 9 & 11 & 48 \\
+EI-Nexus      & 3 & 0 & 7 & 10 & 57 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:cross} shows that \textbf{only E2VID generalizes.} It does not differ significantly from RGB (54 vs.\ 58, McNemar $p=0.39$) and solves every query that a count image or EI-Nexus solves. Count images, time surfaces and EI-Nexus drop to 10--17 of 66, and no other window lifts any of them above 17. EI-Nexus falls behind count images (10 vs.\ 17, $p=0.04$). Low light alone does not explain the drop, because the same queries succeed in their own maps. A likely reason is that the edges an event camera sees depend on its motion, so raw event images differ more between two trajectories than reconstructed intensity does. Light and viewpoint change together here, so we cannot separate their effects.
 
 \subsection{Motion speed}
 \label{sec:speed}
@@ -338,9 +390,8 @@ We split the GT-valid queries into those inside a fast part of Table~\ref{tab:pr
 \subsection{Sequence properties, event rate and coverage}
 
 \begin{itemize}
-  \item \textbf{Across sequences, no property reliably predicts failure.} Over the 11 full-GT sequences, we correlate the successes of the four event methods with eight properties (those of Table~\ref{tab:profiles} and the median optical flow, 159--570\,px/s). Only count images show an association with $p<0.05$: they do worse where the optical flow is larger (Spearman $\rho=-0.71$, $p=0.015$; $-0.77$ without 13), which fits the blur above. EI-Nexus tends to do better with more events ($\rho=0.46$, $p=0.15$). None of the 32 tests survives a Bonferroni correction.
-  \item \textbf{Sparse events separate the methods.} On 05 (1.9\,M events/s; median 18{,}000 events in 20\,ms, against 28{,}000--338{,}000 elsewhere), RGB and E2VID, whose 1\,s warm-up integrates far more events, solve all 5 scorable queries, count images 3, time surfaces 1 and EI-Nexus none.
-  \item \textbf{EI-Nexus needs many events.} Its successes hold about twice the events of its failures (median 179{,}000 vs.\ 99{,}000). Count images show no such gap at the same window (158{,}000 vs.\ 166{,}000).
+  \item \textbf{No sequence property reliably predicts failure.} We correlate the successes of the four event methods on the 11 full-GT sequences with eight properties (Table~\ref{tab:profiles} and the median optical flow). Only count images show an association with $p<0.05$: they do worse at larger optical flow (Spearman $\rho=-0.71$, $p=0.015$), which fits the blur above. None of the 32 tests survives a Bonferroni correction.
+  \item \textbf{Sparse events separate the methods.} On 05 (median 18{,}000 events in 20\,ms, against 28{,}000--338{,}000 elsewhere), RGB and E2VID, whose warm-up integrates far more events, solve all 5 scorable queries, count images 3, time surfaces 1 and EI-Nexus none. EI-Nexus needs many events in general: its successes hold about twice the events of its failures (median 179{,}000 vs.\ 99{,}000).
 \end{itemize}
 
 \subsection{Failure modes}
@@ -355,14 +406,14 @@ Failures are wrong poses, not missing ones, so they are hard to detect. Fig.~\re
 % ---------------------------------------------------------------------------
 \section{Conclusion}
 
-We asked whether an event camera can be relocalized in a map built only from RGB frames. For query views close to the mapped ones, the answer is yes: the best event method localizes 95\,\% of the queries of 11 sequences, with median errors of 2\,cm and 0.5$^\circ$. First, E2VID is nearly as reliable as the RGB frame, copes with sparse events and works with any window up to 50\,ms. Second, EI-Nexus works best with a trailing 20\,ms window and beats time surfaces, but it does not differ significantly from count images with the same window. Third, retrieval from event data decides many failures: with a temporally adjacent candidate, EI-Nexus succeeds on 95\,\% of the queries, without on 57\,\%. Among the full-GT sequences, all event methods do worst on 13, whose distant scene likely makes the 10\,cm limit harder to meet.
+We asked whether an event camera can be relocalized in a map built only from RGB frames. For query views close to the mapped ones, the answer is yes: the best event method localizes 95\,\% of the queries of 11 sequences, with median errors of 2\,cm and 0.5$^\circ$. First, E2VID is nearly as reliable as the RGB frame, copes with sparse events and works with any window up to 50\,ms. Second, EI-Nexus works best with a trailing 20\,ms window and beats time surfaces, but it does not differ significantly from count images with the same window. Third, retrieval from event data decides many failures: with a temporally adjacent candidate, EI-Nexus succeeds on 95\,\% of the queries, without on 57\,\%. Fourth, only E2VID carries over to a map from another recording (54 of 66 queries, against 10--17 for the other event methods). This reliability costs time: 3.4\,s per query, against 1.8\,s for EI-Nexus and 1.1\,s for count images. Among the full-GT sequences, all event methods do worst on 13, whose distant scene likely makes the 10\,cm limit harder to meet.
 
-\paragraph{Limitations.} All methods share maps and queries, but WP1/WP2 keep the best candidate cluster while EI-Nexus pools all candidates, and the two count images used for retrieval are scaled differently, so retrieval, matching and pooling effects are not separated. The windows are chosen on the scored queries; the leave-one-sequence-out check puts this effect at 4 queries for count images and 9 for time surfaces. That the released poses belong to the event camera is inferred from our maps, not documented. Queries lie 1--2 frames from a map image, so the success rates are close to an upper limit; new viewpoints remain untested. Mapper and RANSAC seeds are not varied, and E2VID images differ slightly between GPU runs (a repeated run of 00 changed no outcome).
+\paragraph{Limitations.} All methods share maps and queries, but WP1/WP2 keep the best candidate cluster while EI-Nexus pools all candidates, and the two count images used for retrieval are scaled differently, so retrieval, matching and pooling effects are not separated. The windows are chosen on the scored queries; the leave-one-sequence-out check puts this effect at 4 queries for count images and 9 for time surfaces. That the released poses belong to the event camera is inferred from our maps, not documented. In the main comparison, queries lie 1--2 frames from a map image, so its success rates are close to an upper limit. The cross-sequence test covers three scenes and changes light and viewpoint together. Runtimes come from one sequence and unoptimized code. Mapper and RANSAC seeds are not varied, and E2VID images differ slightly between GPU runs (a repeated run of 00 changed no outcome).
 
-\paragraph{Future work.} Adapt the window to the motion or the event count, retrieve from E2VID images for EI-Nexus, test new viewpoints with thinned maps and fine-tune EI-Nexus on EDS-like data.
+\paragraph{Future work.} Adapt the window to the motion or the event count, retrieve from E2VID images for EI-Nexus, separate light from viewpoint changes with thinned maps and fine-tune EI-Nexus on EDS-like data.
 
 \paragraph{Acknowledgments.} We thank Pablo Speciale and Roberto Pellerito for supervising the project.
-\paragraph{Code.} \href{https://github.com/fabiotilor/vamr-mini-project/}{Project repository.}
+\paragraph{Code.} \url{https://github.com/fabiotilor/vamr-mini-project}
 
 % ---------------------------------------------------------------------------
 {

@@ -15,6 +15,8 @@ All analysis scripts are in `report/analysis/`. Their outputs go to `report/anal
 
 Both runs treat the released poses as event-camera (cam1) poses and remove the same kind of rotation offset. The main comparison uses the best window of each method: E2VID 5 ms, count image 20 ms, time surface 10 ms (tied with 50 and 100), EI-Nexus 20 ms.
 
+All tables and Figs. 1 and 3-6 can be rebuilt from a clone without the dataset or a GPU, with the commands below (Table 1: `docs/eds_sequence_profiles.csv`; Fig. 2 is drawn in LaTeX). Only `wp2_sweep_export.py`, `scene_depth.py` and `einexus_full_evaluate.py` need the raw runs and maps; their outputs are in `analysis/out/`. Sources and hashes: [PROVENANCE.md](PROVENANCE.md).
+
 Run from the repo root:
 
 ```bash
@@ -25,6 +27,20 @@ python report/analysis/make_allseq_figures.py    # Figs. 3, 4 and 5
 python report/analysis/make_failure_figure.py    # Fig. 6
 python report/make_figures.py                    # Fig. 1 (representations)
 ```
+
+**Cross-sequence test (Table 5) and runtime (Table 4), added 2026-12-31.** Raw output: `~/vamr_data/{cross_light_dark_v1,timing_01_v1}` on the GPU machine, copied to `data/` (not in git); the compact CSVs in `analysis/out/` (`cross_*.csv`, `timing_queries.csv`) are in git.
+
+```bash
+# GPU machine, scripts copied to ~/vamr_jobs
+bash cross_sequence_run.sh       # light maps, dark/HDR queries: WP1/WP2 (cross_sequence_wp2.py) and EI-Nexus (cross_sequence_einexus.sh)
+bash timing_run.sh               # per-step times on 01_peanuts_light
+python timing_retrieval.py       # NetVLAD retrieval, not covered by the WP1/WP2 per-query timers
+# repo root
+python report/analysis/cross_sequence_evaluate.py   # Table 5, shared-world-frame check, query-to-map distances
+python report/analysis/timing_table.py              # Table 4 (works from the compact CSV without data/)
+```
+
+`wp2_sweep_harmonized.py` is the wrapper that ran Fabio's sweep code on the EI-Nexus maps.
 
 Fabio's run5 (`run5_queries.csv`, centred 10 ms window, his own maps), the shared-protocol (00-05) results and the run4 WP1/WP2 results are no longer used. Their scripts and the sections below are kept only for the record.
 

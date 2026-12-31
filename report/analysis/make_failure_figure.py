@@ -2,7 +2,7 @@
 
 Row 1: retrieval miss on 01/257 -- none of the 10 candidates of the t20 count image is within 5 frames.
 Row 2: sparse events on 05/10737.
-Event images are the exact query images of the sweep (data/wp2_sweep_00_15/sequences, not in git). Run from the repo root.
+Event images are the exact query images of the sweep (copies in figure_inputs/). Run from the repo root.
 """
 import sys
 from pathlib import Path
@@ -19,14 +19,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import allseq_stats  # noqa: E402
 
 FIG = ROOT / "report/figures"
-I01 = ROOT / "data/01_peanuts_light/images"
+IN = ROOT / "report/analysis/figure_inputs"
 d = allseq_stats.load()
 q = pd.read_csv(allseq_stats.O / "wp2_sweep_queries.csv")
 S1, F1, S5, F5 = "01_peanuts_light", 257, "05_rpg_building", 10737
 TOP1 = int(q[(q.sequence == S1) & (q.frame == F1) & (q.method == "WP2_count") & (q.window_ms == 20)].top1_map_frame.iloc[0])
-names = [int(l.split("_")[-1].split(".")[0]) for l in
-         open(ROOT / f"data/einexus_00_15/maps/runs/{S1}/hybrid_auto_v1/map/registered_reference_images.txt") if l.strip()]
-ADJ = min(names, key=lambda f: abs(f - F1))
+ADJ = 255    # registered map image closest to the query frame
 
 
 def row(seq, frame, label):
@@ -40,14 +38,14 @@ def err(seq, frame, label):
 
 
 def rep(seq, kind, w, f):
-    return ROOT / f"data/wp2_sweep_00_15/sequences/{seq}/representations/{seq}/trailing_{w}ms/{kind}/frame_{f:010d}.png"
+    return IN / f"{seq[:2]}_{kind}_{f}.png"
 
 
 panels = [
-    [(I01 / f"frame_{F1:010d}.png", f"(a) RGB query 01/{F1}\n{err(S1, F1, 'RGB')}"),
+    [(IN / f"01_rgb_{F1}.png", f"(a) RGB query 01/{F1}\n{err(S1, F1, 'RGB')}"),
      (rep(S1, "count", 20, F1), f"(b) count t20\n{err(S1, F1, 'Count t20')}"),
-     (I01 / f"frame_{TOP1:010d}.png", f"(c) top-1 retrieved\nmap image {TOP1}"),
-     (I01 / f"frame_{ADJ:010d}.png", f"(d) adjacent map image {ADJ}\n(not among the 10)")],
+     (IN / f"01_rgb_{TOP1}.png", f"(c) top-1 retrieved\nmap image {TOP1}"),
+     (IN / f"01_rgb_{ADJ}.png", f"(d) adjacent map image {ADJ}\n(not among the 10)")],
     [(rep(S5, "count", 20, F5), f"(e) 05/{F5} count t20, {row(S5, F5, 'Count t20').ev / 1000:.1f}k ev.\n{err(S5, F5, 'Count t20')}"),
      (rep(S5, "time_surface", 10, F5), f"(f) time surface t10\n{err(S5, F5, 'TS t10')}"),
      (rep(S5, "e2vid", 5, F5), f"(g) E2VID t5\n{err(S5, F5, 'E2VID t5')}"),

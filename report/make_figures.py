@@ -42,21 +42,18 @@ print("wrote", OUT / "window_sweep.pdf")
 # ---------------------------------------------------------------------------
 # Representations: the exact query images of the harmonized sweep, each at the
 # best window of its method, for a calm and a fast query of 01_peanuts_light,
-# next to the RGB frame. Needs data/01_peanuts_light/images and
-# data/wp2_sweep_00_15 (not in git).
+# next to the RGB frame. Inputs: analysis/figure_inputs/ (in git).
 # The other figures (error_cdf, diagnostics_success_vs_failure,
 # query_success_matrix, wp3_event_count_vs_error) are copied from
 # data/wp4_own_half/ (made by wp4_own_half.py).
-DATA = Path(__file__).resolve().parents[1] / "data"
-REPR = DATA / "wp2_sweep_00_15/sequences/01_peanuts_light/representations/01_peanuts_light"
-RGB = DATA / "01_peanuts_light/images"
+IN = Path(__file__).resolve().parent / "analysis/figure_inputs"
 
-if REPR.exists() and RGB.exists():
+if IN.exists():
     rows = {"calm, frame 514": 514, "fast, frame 1713": 1713}
-    cols = [("RGB frame", lambda f: RGB / f"frame_{f:010d}.png"),
-            ("E2VID (5 ms)", lambda f: REPR / "trailing_5ms/e2vid" / f"frame_{f:010d}.png"),
-            ("Count image (20 ms)", lambda f: REPR / "trailing_20ms/count" / f"frame_{f:010d}.png"),
-            ("Time surface (10 ms)", lambda f: REPR / "trailing_10ms/time_surface" / f"frame_{f:010d}.png")]
+    cols = [("RGB frame", lambda f: IN / f"01_rgb_{f}.png"),
+            ("E2VID (5 ms)", lambda f: IN / f"01_e2vid_{f}.png"),
+            ("Count image (20 ms)", lambda f: IN / f"01_count_{f}.png"),
+            ("Time surface (10 ms)", lambda f: IN / f"01_time_surface_{f}.png")]
     fig, axes = plt.subplots(2, 4, figsize=(7.0, 2.75))
     for r, (label, fr) in enumerate(rows.items()):
         for c, (title, path) in enumerate(cols):
