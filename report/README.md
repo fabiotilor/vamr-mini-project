@@ -42,66 +42,21 @@ python report/analysis/timing_table.py              # Table 4 (works from the co
 
 `wp2_sweep_harmonized.py` is the wrapper that ran Fabio's sweep code on the EI-Nexus maps.
 
-Fabio's run5 (`run5_queries.csv`, centred 10 ms window, his own maps), the shared-protocol (00-05) results and the run4 WP1/WP2 results are no longer used. Their scripts and the sections below are kept only for the record.
+## Files in `analysis/`
 
-## 1. Maps and run4 inputs (WP1)
+| File | Role |
+|---|---|
+| `allseq_stats.py`, `make_allseq_figures.py`, `make_failure_figure.py`, `timing_table.py` | tables, figures and statistics from the CSVs in `out/` |
+| `cross_sequence_evaluate.py` | Table 5; from `out/cross_queries.csv`, or from the raw poses if `data/` is present |
+| `einexus_full_evaluate.py`, `wp2_sweep_export.py`, `scene_depth.py` | write the CSVs in `out/` from the raw runs |
+| `map_scoring.py` | shared code: map alignment, alignment check, rotation offset, pose scoring |
+| `einexus_00_15.sh`, `einexus_sweep.sh`, `wp2_sweep_harmonized.py`, `cross_sequence_*.{sh,py}`, `timing_run.sh`, `timing_retrieval.py` | the experiments, run on the GPU machine |
+| `figure_inputs/` | images shown in Figs. 1 and 6 |
 
-The maps are the run4 hybrid maps of sequences 00–08. They are built with the suite settings (map stride 5, 22 queries, hybrid pairs, mapper seed 42):
+## Raw data (only needed to rebuild the CSVs)
 
-```bash
-VAMR_DATASET_ROOT=~/vamr_data bash run_own_half.sh            # GPU machine, see the script header
-```
+- Maps of all 16 sequences: built with the hybrid settings (map stride 5, 22 queries, mapper seed 42) by `run_own_half.sh` on the GPU machine. Unpack them to `data/einexus_00_15/maps/`.
+- Ground truth: the official `stamped_groundtruth.txt` and `images_timestamps.txt` of each sequence, in `data/gt_only/<seq>/`.
+- `python report/analysis/einexus_full_evaluate.py` then rescores the EI-Nexus poses in `results/wp3_einexus_00_15/`: reference-only Sim(3), alignment check, rotation offset.
 
-## 2. Shared-protocol localization (WP2, WP3, WP4)
-
-`fair_comparison.py` writes poses, diagnostics and per-step timings. For each sequence:
-
-```bash
-# GPU machine (CUDA); defaults: --runs ~/vamr_data/own_run4/runs, --data ~/vamr_data
-python report/analysis/fair_comparison.py --out ~/vamr_data/fair_v1/main \
-    --seqs 00_peanuts_dark 01_peanuts_light 02_rocket_earth_light 03_rocket_earth_dark \
-           04_floor_loop 05_rpg_building 06_ziggy_and_fuzz 07_ziggy_and_fuzz_hdr 08_peanuts_running
-
-# mapper-seed maps (built with run_sequence_wp1_wp2.py, mapper_seed 43/44)
-python report/analysis/fair_comparison.py --out ~/vamr_data/fair_v1/mapseed43 \
-    --runs ~/vamr_data/fair_v1/mapper_seeds/runs --run-subdir seed43 --seeds 42 \
-    --seqs 01_peanuts_light 03_rocket_earth_dark
-
-# timing pass on an otherwise idle GPU
-python report/analysis/fair_comparison.py --out ~/vamr_data/fair_v1/timing --seeds 42 \
-    --seqs 01_peanuts_light 03_rocket_earth_dark
-
-# cross-condition: map of 01 (light), queries from 00 (dark); also runs on Apple MPS
-python report/analysis/fair_comparison.py --runs data/own_run4/runs --data data --seq-root data \
-    --out report/analysis/out/fair/cross/01_peanuts_light__00_peanuts_dark \
-    --seqs 01_peanuts_light --query-seq 00_peanuts_dark --seeds 42
-```
-
-Copy `~/vamr_data/fair_v1/{main,mapseed43,mapseed44,timing}` to `report/analysis/out/fair/`. For the mapper seeds, copy each map's `map/reconstruction` to `out/fair/mapseed<s>/<seq>/reconstruction`.
-
-## 3. Evaluation and figures
-
-```bash
-python report/analysis/rotation_offset.py      # reference-only rotation offset, cam0 vs cam1 check
-python report/analysis/fair_evaluate.py        # tables: summary, per sequence, LOSO window, McNemar, motion, seeds, cross, timing
-python report/analysis/make_fair_figures.py    # fair_success_matrix, fair_error_cdf, fair_robustness
-python report/analysis/make_failure_figure.py  # failure_examples
-python report/make_figures.py                  # representations
-python report/analysis/einexus_full_evaluate.py # EI-Nexus 00-15 + window sweep: Table 4, Fig. 4 (einexus_window_sweep, with run5 reference lines)
-python report/analysis/allseq_stats.py           # Table 2 and the statistics in the text
-python report/analysis/scene_depth.py            # scene depth and cam0/cam1 rotation residuals per map
-python report/analysis/make_allseq_figures.py   # Fig. 3b + Fig. 5 (all sequences: run5 + EI-Nexus); needs out/run5_queries.csv
-```
-
-### EI-Nexus on all sequences (Table 4, Fig. 5)
-
-Run on the GPU machine with the repository's WP3 notebook code (original protocol), no repository changes. Copies of both job scripts are in `report/analysis/`:
-
-- `~/vamr_jobs/einexus_00_15.sh`: builds the maps of 09–15 with `run_own_half.sh` (run4 procedure), links all 16 into `~/vamr_data/own_run4_00_15`, executes `notebook/vamr_pipeline.ipynb` headless with `VAMR_RUN_WP3=1 VAMR_RUN_WP3_FULL=1` (windows c10ms, t20ms) and packs `~/vamr_data/share/{einexus_results_00_15,own_maps_00_15}.tar.gz`.
-- `~/vamr_jobs/einexus_sweep.sh`: runs a copy of the notebook with `WP3_VARIANTS` extended to trailing 5/10/20/50/100 ms (finished c10ms/t20ms runs are reused) and repacks the results.
-
-The RGB/E2VID/count/time-surface columns of Table 4, the all-sequence motion split, and the run5 failure statistics come from Fabio's final WP1/WP2 run ("run5", `final_hybrid_evaluation_00_15_run5_cam1_roff`). A compact copy of its per-query rows is `report/analysis/out/run5_queries.csv`. Its full exports are in `investigation_handoff_20261218/` on branch `fabio/run4-integration` (`run5/absolute_per_query_results.csv`, column `success_0p10m_5deg`). Run5 uses NetVLAD top-10 retrieval from each method's own image, a centred 10 ms window, the best covisibility cluster, and GT treated as cam1, on rebuilt maps with the same 22 query frames. `einexus_full_evaluate.py` scores EI-Nexus in the same frame: the released poses are read as event-camera (cam1) poses, the map is aligned to `T_W_R = T_W_E T_E_R`, and queries are compared with the released pose. Reading them as cam0 instead flips no EI-Nexus query. EDS does not document the frame; cam1 is chosen because it roughly halves the reference rotation residual (`scene_depth.py`, `out/scene_depth.csv`). The "matching all map images" numbers (216/217) are the run4 WP2 rows scored by `einexus_full_evaluate.py`.
-
-Unpack both archives into `data/einexus_00_15/` (`wp3_einexus_00_15/` and `maps/`), and copy the ground truth of 09–15 to `data/gt_only/`. The evaluation scores the saved poses exactly like `fair_evaluate.py` (reference-only Sim(3), gate, rotation offset).
-
-The ground truth for the evaluation comes from the official EDS files in `data/gt_only/<seq>/` (`stamped_groundtruth.txt`, `images_timestamps.txt`).
+Earlier experiments that the report does not use (shared protocol on 00-05, run5 comparison, cam0 offset study, first draft) were removed on 2026-12-31. They are in the git history up to commit `5984b64`.

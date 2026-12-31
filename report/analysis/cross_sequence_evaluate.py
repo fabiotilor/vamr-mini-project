@@ -20,10 +20,10 @@ from scipy.spatial.transform import Rotation as R
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import einexus_full_evaluate as ev  # noqa: E402  (sets fe.RUNS to the harmonized maps)
-import fair_evaluate as fe          # noqa: E402
+import einexus_full_evaluate as ev  # noqa: E402  (sets ms.RUNS to the harmonized maps)
+import map_scoring as ms  # noqa: E402
 
-X = fe.ROOT / "data/cross_light_dark_v1"
+X = ms.ROOT / "data/cross_light_dark_v1"
 OUT = HERE / "out"
 PAIRS = [("01_peanuts_light", "00_peanuts_dark"), ("02_rocket_earth_light", "03_rocket_earth_dark"),
          ("06_ziggy_and_fuzz", "07_ziggy_and_fuzz_hdr")]
@@ -32,11 +32,11 @@ NAME = {"WP1_RGB": "RGB", "WP2_E2VID": "E2VID", "WP2_count": "Count", "WP2_time_
 
 
 def rec_dir(s):
-    return fe.RUNS / s / "hybrid_auto_v1/map/reconstruction"
+    return ms.RUNS / s / "hybrid_auto_v1/map/reconstruction"
 
 
 def rows_of(light, dark):
-    stamps = np.loadtxt(fe.GT / dark / "images_timestamps.txt", dtype=np.int64)
+    stamps = np.loadtxt(ms.GT / dark / "images_timestamps.txt", dtype=np.int64)
     base = X / "wp2" / f"{light}__{dark}" / "localization" / dark
     jobs = [("RGB", base / "WP1_RGB/fixed_baseline", "WP1_RGB")]
     jobs += [(f"{NAME[m]} t{w}", base / m / f"trailing_{w}ms", m) for m in ("WP2_E2VID", "WP2_count", "WP2_time_surface") for w in W]
@@ -72,14 +72,14 @@ def centres(m, rec):
 def viewpoints(m, rec, query_seq):
     """Nearest map camera (distance, viewing-direction angle) of every GT-valid query of query_seq."""
     c, Rw = centres(m, rec)
-    gt = fe.GroundTruth.from_file(fe.GT / query_seq / "stamped_groundtruth.txt")
-    stamps = np.loadtxt(fe.GT / query_seq / "images_timestamps.txt", dtype=np.int64)
-    frames = pd.read_csv(fe.RUNS / query_seq / "hybrid_auto_v1/query_selection.csv").frame.astype(int)
+    gt = ms.GroundTruth.from_file(ms.GT / query_seq / "stamped_groundtruth.txt")
+    stamps = np.loadtxt(ms.GT / query_seq / "images_timestamps.txt", dtype=np.int64)
+    frames = pd.read_csv(ms.RUNS / query_seq / "hybrid_auto_v1/query_selection.csv").frame.astype(int)
     rows = []
     for f in frames:
         try:
             qc, qR = gt.interpolate_rgb(int(stamps[f]))
-        except fe.GroundTruthError:
+        except ms.GroundTruthError:
             continue
         i = int(np.argmin(np.linalg.norm(c - qc, axis=1)))
         z = qR.as_matrix()[:, 2]
@@ -102,8 +102,8 @@ def main():
     ev.use_cam1_ground_truth()
     q, world, vp = [], [], []
     for light, dark in PAIRS:
-        m = fe.MapEval(light, rec_dir(light), query_seq=dark)
-        md = fe.MapEval(dark, rec_dir(dark))
+        m = ms.MapEval(light, rec_dir(light), query_seq=dark)
+        md = ms.MapEval(dark, rec_dir(dark))
         print(f"{light} map: gate {'ok' if m.gate else 'FAILED'} p95 {m.p95[0]:.3f} m {m.p95[1]:.2f} deg")
         for r in rows_of(light, dark):
             res = m.score(type("R", (), r))
@@ -126,7 +126,7 @@ def main():
                       "light_sim3_p95_m": m.p95[0], "dark_sim3_p95_m": md.p95[0]})
         rec_l = pycolmap.Reconstruction(str(rec_dir(light)))
         vp += [{"map": light, "queries": dark, "kind": "cross", **v} for v in viewpoints(m, rec_l, dark)]
-        vp += [{"map": light, "queries": light, "kind": "same", **v} for v in viewpoints(fe.MapEval(light, rec_dir(light)), rec_l, light)]
+        vp += [{"map": light, "queries": light, "kind": "same", **v} for v in viewpoints(ms.MapEval(light, rec_dir(light)), rec_l, light)]
     q = pd.DataFrame(q); q.to_csv(OUT / "cross_queries.csv", index=False)
     pd.DataFrame(world).round(4).to_csv(OUT / "cross_world_alignment.csv", index=False)
     vp = pd.DataFrame(vp); vp.to_csv(OUT / "cross_viewpoints.csv", index=False)

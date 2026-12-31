@@ -1,8 +1,7 @@
-"""Generate the figures used in report.tex.
+"""Fig. 1 (figures/representations.pdf): the query images of a calm and a fast query of 01_peanuts_light, each at the
+best window of its method, next to the RGB frame. Inputs: analysis/figure_inputs/.
 
 Run from anywhere:  python report/make_figures.py
-Values of the window sweep come from docs/WP4_FAILURE_ANALYSIS.md
-(01_peanuts_light, 22 queries per window, success = 10 cm / 5 deg).
 """
 from pathlib import Path
 
@@ -14,38 +13,8 @@ import matplotlib.pyplot as plt
 OUT = Path(__file__).resolve().parent / "figures"
 OUT.mkdir(exist_ok=True)
 
-windows_ms = [5, 10, 20, 50, 100, 200, 500, 1000, 2000]
-count = [22, 22, 17, 7, 5, 1, 0, 0, 0]
-time_surface = [21, 20, 19, 18, 14, 7, 0, 0, 0]
-
 plt.rcParams.update({"font.size": 8, "font.family": "serif"})
-fig, ax = plt.subplots(figsize=(3.3, 2.1))
-ax.plot(windows_ms, count, "o-", color="#1f6fd1", ms=3.5, lw=1.5, label="Count image")
-ax.plot(windows_ms, time_surface, "o-", color="#8a8a8a", ms=3.5, lw=1.5, label="Time surface")
-ax.axhline(22, color="#bbbbbb", ls="--", lw=0.8)
-ax.set_xscale("log")
-ax.set_xticks(windows_ms)
-ax.set_xticklabels(["5", "10", "20", "50", "100", "200", "500", "1k", "2k"])
-ax.set_xlabel("Event window (ms, log scale)")
-ax.set_ylabel("Successful queries (of 22)")
-ax.set_ylim(-1, 23.5)
-ax.set_yticks([0, 11, 22])
-ax.grid(axis="x", color="#eeeeee")
-for side in ("top", "right"):
-    ax.spines[side].set_visible(False)
-ax.legend(frameon=False, loc="lower left")
-fig.tight_layout(pad=0.3)
-fig.savefig(OUT / "window_sweep.pdf")
-print("wrote", OUT / "window_sweep.pdf")
 
-
-# ---------------------------------------------------------------------------
-# Representations: the exact query images of the harmonized sweep, each at the
-# best window of its method, for a calm and a fast query of 01_peanuts_light,
-# next to the RGB frame. Inputs: analysis/figure_inputs/ (in git).
-# The other figures (error_cdf, diagnostics_success_vs_failure,
-# query_success_matrix, wp3_event_count_vs_error) are copied from
-# data/wp4_own_half/ (made by wp4_own_half.py).
 IN = Path(__file__).resolve().parent / "analysis/figure_inputs"
 
 if IN.exists():

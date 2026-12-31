@@ -6,7 +6,7 @@ PnP 12 px, seed 42) on our own run4-identical maps. Its archives, unpacked:
   results/wp3_einexus_00_15/primary/<seq>/<window>/{per_query_results.csv,localization_results.txt}   (in git)
   data/einexus_00_15/maps/runs/<seq>/hybrid_auto_v1/   maps, alignment and run4 WP1/WP2 results (same maps)
 Ground truth: data/gt_only/<seq>/.
-Scored exactly as fair_evaluate.py (reference-only Sim(3), gate, rotation offset R_off from reference
+Scored with map_scoring.py (reference-only Sim(3), gate, rotation offset R_off from reference
 images, success 10 cm / 5 deg after correction). WP1/WP2 rows (run4 protocol, same maps) are scored
 the same way for context only.
 The released EDS poses are treated as event-camera (cam1) poses, as in Fabio's run5: the map is aligned to
@@ -23,17 +23,16 @@ from scipy.stats import binomtest, fisher_exact
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import fair_evaluate as fe  # noqa: E402
+import map_scoring as ms  # noqa: E402
 
-ROOT = fe.ROOT
+ROOT = ms.ROOT
 RUN = ROOT / "data/einexus_00_15"
-fe.RUNS = RUN / "maps/runs"
+ms.RUNS = RUN / "maps/runs"
 # EI-Nexus results: the copy committed under results/ (falls back to the unpacked archive)
 EIN = ROOT / "results/wp3_einexus_00_15"
 if not (EIN / "primary").is_dir():
     EIN = RUN / "wp3_einexus_00_15"
 OUT = HERE / "out"
-FIG = HERE.parent / "figures"
 WINDOWS = ["t5ms", "t10ms", "t20ms", "t50ms", "t100ms", "c10ms"]
 WP2 = ["WP1_RGB", "WP2_E2VID", "WP2_count", "WP2_time_surface"]
 FULL = ["00_peanuts_dark", "01_peanuts_light", "02_rocket_earth_light", "03_rocket_earth_dark",
@@ -42,19 +41,19 @@ FULL = ["00_peanuts_dark", "01_peanuts_light", "02_rocket_earth_light", "03_rock
 
 
 def use_cam1_ground_truth():
-    """Released pose = T_W_E. fair_evaluate assumes cam0, so convert its RGB pose: T_W_R = T_W_E T_E_R.
+    """Released pose = T_W_E. map_scoring assumes cam0, so convert its RGB pose: T_W_R = T_W_E T_E_R.
 
     interpolate_event() multiplies by T_E_R^-1 again and therefore returns the released pose.
     """
-    prep = json.loads((fe.RUNS / "00_peanuts_dark/hybrid_auto_v1/prepared_sequence.json").read_text())
+    prep = json.loads((ms.RUNS / "00_peanuts_dark/hybrid_auto_v1/prepared_sequence.json").read_text())
     T_E_R = np.array(prep["camera_calibration"]["T_event_rgb"])
-    released = fe.GroundTruth.interpolate_rgb
+    released = ms.GroundTruth.interpolate_rgb
 
     def interpolate_rgb(self, t):
         c, q = released(self, t)
         M = q.as_matrix()
         return c + M @ T_E_R[:3, 3], R.from_matrix(M @ T_E_R[:3, :3])
-    fe.GroundTruth.interpolate_rgb = interpolate_rgb
+    ms.GroundTruth.interpolate_rgb = interpolate_rgb
 
 
 def read_hloc(path):
@@ -92,7 +91,7 @@ def main():
         for w in WINDOWS:
             d = EIN / "primary" / s / w
             rows += load_rows(s, f"EI-Nexus {w}", d / "per_query_results.csv", d / "localization_results.txt")
-        run = fe.RUNS / s / "hybrid_auto_v1"
+        run = ms.RUNS / s / "hybrid_auto_v1"
         pq = pd.read_csv(run / "absolute_pose_evaluation_v1/per_query_results.csv")
         if "frame" not in pq.columns:      # 10, 15: no GT, run4 wrote a reduced file
             continue
@@ -107,7 +106,7 @@ def main():
     maps = {}
     for s in seqs:
         try:
-            maps[s] = fe.MapEval(s, fe.RUNS / s / "hybrid_auto_v1/map/reconstruction")
+            maps[s] = ms.MapEval(s, ms.RUNS / s / "hybrid_auto_v1/map/reconstruction")
         except Exception as exc:  # no GT at reference times (10, 15)
             print(f"{s}: no alignment ({type(exc).__name__}: {exc})")
     out = []
@@ -141,7 +140,7 @@ def main():
     for lab in labels:
         g = full[full.label == lab]
         k, n = int(g.success_corr.sum()), len(g)
-        lo, hi = fe.wilson(k, n)
+        lo, hi = ms.wilson(k, n)
         ok = g[g.returned]
         summ.append({"label": lab, "n": n, "success_corr": k, "pct": 100 * k / n, "ci_lo": lo, "ci_hi": hi,
                      "success_raw": int(g.success_raw.sum()),
@@ -206,43 +205,6 @@ def main():
     ev = pd.DataFrame(ev)
     ev.to_csv(OUT / "einexus_full_events.csv", index=False)
     print(ev.to_string(index=False))
-    figure(full, summ)
-
-
-def figure(full, summ):
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-    plt.rcParams.update({"font.size": 8, "font.family": "serif"})
-    L = [5, 10, 20, 50, 100]
-    tw = [f"EI-Nexus t{l}ms" for l in L]
-    fig, ax = plt.subplots(figsize=(3.3, 1.65))
-    per = full.pivot_table(index="sequence", columns="label", values="success_corr", aggfunc="mean")
-    for s in FULL:
-        ax.plot(L, 100 * per.loc[s, tw].values, color="0.75", lw=0.7, zorder=1)
-    sm = summ.set_index("label")
-    y, lo, hi = (100 * sm.loc[tw, "pct"].values / 100, 100 * sm.loc[tw, "ci_lo"].values, 100 * sm.loc[tw, "ci_hi"].values)
-    ax.fill_between(L, lo, hi, color="C0", alpha=0.2, lw=0, zorder=2)
-    ax.plot(L, y, "o-", color="C0", lw=1.5, ms=3, zorder=3, label="11 full-GT seq. pooled")
-    c = sm.loc["EI-Nexus c10ms"]
-    ax.errorbar([10], [c.pct], yerr=[[c.pct - 100 * c.ci_lo], [100 * c.ci_hi - c.pct]], fmt="s", color="C3",
-                ms=3, capsize=2, lw=1, zorder=4, label="centred 10 ms")
-    ax.plot([], [], color="0.75", lw=0.7, label="one sequence")
-    r5 = OUT / "run5_queries.csv"   # final WP1/WP2 run (Fabio's run5, c10): pooled reference lines
-    if r5.is_file():
-        r = pd.read_csv(r5)
-        r = r[r.groundtruth_valid.astype(bool) & r.sequence.isin(FULL)]
-        for m, name in (("WP1_RGB", "RGB"), ("WP2_E2VID", "E2VID"), ("WP2_count", "count"), ("WP2_time_surface", "TS")):
-            v = 100 * r[r.method == m].success_0p10m_5deg.astype(bool).mean()
-            ax.axhline(v, color="0.35", ls=":", lw=0.7, zorder=0)
-            ax.text(118, v, name, fontsize=5.5, va="center", ha="left", color="0.25")
-    ax.set_xscale("log"); ax.set_xticks(L); ax.set_xticklabels([str(l) for l in L])
-    ax.set_xlabel("trailing window length (ms)"); ax.set_ylabel("success at 10 cm / 5$^\\circ$ (%)")
-    ax.set_ylim(0, 102); ax.grid(alpha=0.3, lw=0.4); ax.legend(frameon=False, fontsize=6.5, loc="upper center", bbox_to_anchor=(0.5, -0.38), ncol=3,
-              handlelength=1.5, columnspacing=1.0)
-    fig.tight_layout(pad=0.3)
-    fig.savefig(FIG / "einexus_window_sweep.pdf", bbox_inches="tight", pad_inches=0.02)
-    print("wrote", FIG / "einexus_window_sweep.pdf")
 
 
 if __name__ == "__main__":

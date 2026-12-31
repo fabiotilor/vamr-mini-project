@@ -28,8 +28,8 @@ window, 3 px lifting to SfM keypoints, one pooled PnP-RANSAC at 12 px, seed 42).
 ## Numbers used in the report
 
 `report/analysis/einexus_full_evaluate.py` re-scores the raw poses like the rest of the report (reference-only
-Sim(3), gate and rotation-offset correction). It writes `report/analysis/out/einexus_full_*.csv`, Table 4 and
-Fig. 4 (`report/figures/einexus_window_sweep.pdf`). It needs the maps, which are too large for git
+Sim(3), gate and rotation-offset correction). It writes `report/analysis/out/einexus_full_*.csv`, the source of
+the EI-Nexus numbers in Tables 2 and 3. It needs the maps, which are too large for git
 (`own_maps_00_15.tar.gz`, 107 MB, on the GPU machine under `~/vamr_data/share/`), unpacked to `data/einexus_00_15/maps/`.
 
 Success at 10 cm / 5° after the offset correction, 11 full-GT sequences (242 queries):
