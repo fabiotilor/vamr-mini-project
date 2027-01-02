@@ -1,0 +1,23 @@
+{
+  "sequence": "06_ziggy_and_fuzz",
+  "query_set": "primary",
+  "method": "WP3_EINexus_t100ms",
+  "window": [
+    "trailing",
+    100000
+  ],
+  "num_candidates": 10,
+  "lift_px": 3.0,
+  "ransac_max_error_px": 12.0,
+  "ransac_seed": 42,
+  "success": [
+    0.1,
+    5.0
+  ],
+  "voxel_bins": 16,
+  "dropout_min_events": 1000,
+  "ei_nexus_commit": "292d8fd",
+  "checkpoint": "MVSEC_EI_SP_LG_ft_Stage2.pth",
+  "run4_map": "runs/06_ziggy_and_fuzz/hybrid_auto_v1/map/reconstruction",
+  "gt_assumption": "released rgb_cam0 -> event_cam1, T_W_E = T_W_R @ inverse(T_E_R)"
+}

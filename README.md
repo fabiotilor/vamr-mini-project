@@ -1,5 +1,9 @@
 # Event camera relocalization in RGB maps
 
+## Reproducing the report
+
+The final report is [report/report.pdf](report/report.pdf). [report/README.md](report/README.md) lists the commands that rebuild its tables and figures from the results in this repository (no dataset or GPU needed) and how the runs were made. [report/PROVENANCE.md](report/PROVENANCE.md) lists sources, versions and hashes.
+
 This project compares event camera localization in sparse structure from motion maps built from ordinary RGB frames. The report evaluates E2VID reconstructions, count images and time surfaces with SuperPoint/LightGlue (WP2), and direct event to image matching with pretrained EI-Nexus (WP3), against an RGB localization reference (WP1). WP4 studies window length, illumination, motion, sequence properties and failure modes. The final paper and its figures are in [`report/report.pdf`](report/report.pdf); its LaTeX source is [`report/report.tex`](report/report.tex).
 
 Repository: [fabiotilor/vamr-mini-project](https://github.com/fabiotilor/vamr-mini-project/). The audited checkout was `main` at `2195c0ea2967688e41b3290253913f88bcab203e` and matched its locally recorded `origin/main` ref. The report describes the evaluated protocol and results; use it as the authority when reading the implementation.
