@@ -30,8 +30,7 @@ def load():
     d = d[d.label.isin(MAIN)].copy()
     d["label"] = d.label.map(MAIN)
     prof = pd.read_csv(ROOT / "docs/eds_sequence_profiles.csv").set_index("sequence").fast_windows_s.fillna("")
-    t0 = {s: int(np.loadtxt(ROOT / "data/gt_only" / s / "images_timestamps.txt", dtype=np.int64)[0])
-          for s in d.sequence.unique()}
+    t0 = pd.read_csv(allseq_stats.O / "sequence_start_us.csv").set_index("sequence").start_us.to_dict()
 
     def fast(s, t):
         x = (t - t0[s]) / 1e6

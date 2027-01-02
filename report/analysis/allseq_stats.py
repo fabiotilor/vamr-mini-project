@@ -114,7 +114,7 @@ def main():
         print(f"{l:9s} light {k(L).sum()} dark {k(D).sum()} p={fisher(k(L), k(D)):.2g} | " + " ".join(f"{a}->{b}: {k([a]).sum()}->{k([b]).sum()} p={fisher(k([a]), k([b])):.2g}" for a, b in (("01", "00"), ("02", "03"), ("06", "07"))))
     print("== motion")
     prof = pd.read_csv("docs/eds_sequence_profiles.csv").set_index("sequence")
-    t0 = {s: int(open(f"data/gt_only/{s}/images_timestamps.txt").readline().split()[0]) for s in d.sequence.unique()}
+    t0 = pd.read_csv(O / "sequence_start_us.csv").set_index("sequence").start_us.to_dict()
     win = {s: [tuple(map(float, w.split("-"))) for w in str(prof.fast_windows_s[s] if pd.notna(prof.fast_windows_s[s]) else "").split()] for s in t0}
     d["fast"] = [any(a <= (t - t0[s]) / 1e6 < b for a, b in win[s]) for s, t in zip(d.sequence, d.timestamp_us)]
     for l in B + [f"{m} t{w}" for m in ev for w in W]:

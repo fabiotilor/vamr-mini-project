@@ -8,15 +8,15 @@ import pandas as pd
 import pycolmap
 
 import einexus_full_evaluate as ev
-import fair_evaluate as fe
+import map_scoring as ms
 
 SEQS = sorted(ev.FULL + ["04_floor_loop", "05_rpg_building", "12_floor_eight_loop"])
-rec_dir = {s: fe.RUNS / s / "hybrid_auto_v1/map/reconstruction" for s in SEQS}
-cam0 = {s: fe.MapEval(s, rec_dir[s]) for s in SEQS}
+rec_dir = {s: ms.RUNS / s / "hybrid_auto_v1/map/reconstruction" for s in SEQS}
+cam0 = {s: ms.MapEval(s, rec_dir[s]) for s in SEQS}
 ev.use_cam1_ground_truth()
 rows = []
 for s in SEQS:
-    m = fe.MapEval(s, rec_dir[s])
+    m = ms.MapEval(s, rec_dir[s])
     rec = pycolmap.Reconstruction(str(rec_dir[s]))
     depth = []
     for im in list(rec.images.values())[::10]:
